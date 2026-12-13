@@ -131,6 +131,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
+const APP_VERSION = "v5"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -295,7 +296,12 @@ function playersView() {
       off: "Off: a late player joins the very next game, then gets a fair share from when they arrived.",
       partial: "Partial: a late player also gets a small head start (about 4 games of catch-up at most). Works best with 6+ players here.",
       full: "Full: a late player plays until level with everyone. With few players this can mean many games in a row.",
-    }[set.mode])));
+    }[set.mode]),
+    h("p", { class: "label", style: "margin-top:16px" }, "APP"),
+    h("div", { class: "row2", style: "align-items:center" },
+      h("span", { class: "small muted" }, "Version " + APP_VERSION),
+      h("button", { class: "btn", onclick: checkForUpdate }, "Check for update")),
+    h("p", { class: "small muted", style: "margin:6px 0 0" }, "Loads the newest version. Your players and session are kept.")));
 
   if (!live) {
     wrap.append(h("button", { id: "startBtn", class: "btn primary", onclick: startSession }));
@@ -418,6 +424,19 @@ function softUpdate() {
     b.textContent = ok ? "Start session (" + here + " here)" : here < 4 ? "Need 4 players here to start"
       : dups ? "Fix duplicate names" : "Type a name for everyone marked Here";
   }
+}
+
+/* Clear the saved copy of the app and load it fresh. Players and the
+   session live in local storage, which this does not touch. */
+async function checkForUpdate() {
+  if (!navigator.onLine) { alert("You're offline. Connect to the internet and try again."); return; }
+  try {
+    if ("serviceWorker" in navigator) {
+      for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    }
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+  } catch (e) { /* reload anyway */ }
+  location.replace(location.pathname + "?v=" + Date.now());
 }
 
 /* ---------- actions ---------- */
