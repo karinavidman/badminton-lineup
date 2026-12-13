@@ -131,7 +131,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v5"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v6"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -219,7 +219,7 @@ function courtView() {
         h("div", { class: "chips" }, r.map((p) => h("span", { class: "chip" }, name(p))))) : null));
   }
   const nxt = E.nextGame(n(), ev(), st.settings.mode, planned());
-  wrap.append(h("button", { class: "btn primary", disabled: !nxt, onclick: () => commit(ev().concat([{ t: "game", a: nxt.a, b: nxt.b }])) },
+  wrap.append(h("button", { class: "btn primary", disabled: !nxt, onclick: () => commit(ev().concat([{ t: "game", a: nxt.a, b: nxt.b, ts: Date.now() }])) },
     cur ? "Game done → start game " + (games().length + 1) : "Start game 1"));
   if (nxt) {
     const s2 = E.replay(n(), ev().concat([{ t: "game", a: nxt.a, b: nxt.b }]), st.settings.mode);
@@ -447,7 +447,7 @@ function startSession() {
   const events = [];
   st.roster.forEach((r, p) => { if (r.here) events.push({ t: "arrive", p }); });
   const g = E.nextGame(n(), events, st.settings.mode, planned());
-  events.push({ t: "game", a: g.a, b: g.b });
+  events.push({ t: "game", a: g.a, b: g.b, ts: Date.now() });
   st.session = { events, undo: [], startedAt: Date.now() };
   st.tab = "court"; save(); render();
 }
@@ -567,18 +567,25 @@ function rows() {
       gi++;
       const sp = E.replay(n(), evs.slice(0, i + 1), st.settings.mode);
       for (const q of E.replay(n(), evs.slice(0, i), st.settings.mode).sitout) note.push(name(q) + " sat out by request");
-      out.push({ game: gi, a: name(e.a[0]) + " & " + name(e.a[1]), b: name(e.b[0]) + " & " + name(e.b[1]),
+      const nextG = evs.slice(i + 1).find((x) => x.t === "game");
+      out.push({ game: gi, ts: e.ts, mins: e.ts && nextG && nextG.ts ? (nextG.ts - e.ts) / 60000 : null, a: name(e.a[0]) + " & " + name(e.a[1]), b: name(e.b[0]) + " & " + name(e.b[1]),
         rest: resting(e, sp).map(name).join(", "), note: note.join("; "), good: E.isGoodStop(sp) });
       note = [];
     }
   });
   return out;
 }
+const pad2 = (x) => String(x).padStart(2, "0");
+function fmtTs(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
 function exportCsv() {
   const q = (x) => '"' + String(x).replace(/"/g, '""') + '"';
   const s = S();
-  const lines = [["Game", "Team A", "Team B", "Resting", "Changes before game", "Good stop"].map(q).join(",")];
-  rows().forEach((r) => lines.push([r.game, r.a, r.b, r.rest, r.note, r.good ? "yes" : ""].map(q).join(",")));
+  const lines = [["Game", "Started", "Minutes", "Team A", "Team B", "Resting", "Changes before game", "Good stop"].map(q).join(",")];
+  rows().forEach((r) => lines.push([r.game, fmtTs(r.ts), r.mins == null ? "" : r.mins.toFixed(1), r.a, r.b, r.rest, r.note, r.good ? "yes" : ""].map(q).join(",")));
   lines.push("", ["Player", "Played", "Rested", "Status"].map(q).join(","));
   st.roster.forEach((r, p) => { if (s.status[p] !== "out") lines.push([name(p), s.played[p], s.rested[p], s.status[p] === "in" ? "Here" : "Left"].map(q).join(",")); });
   const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" });

@@ -202,7 +202,7 @@
     cands.sort((p, q) => (fresh(q) - fresh(p)) || (s.owed[q] - s.owed[p]) || (p - q));
     const sub = cands[0];
     const sw = (x) => (x === leaver ? sub : x);
-    return before.concat([{ t: "game", a: g.a.map(sw), b: g.b.map(sw) }], events.slice(gi + 1));
+    return before.concat([Object.assign({}, g, { a: g.a.map(sw), b: g.b.map(sw) })], events.slice(gi + 1));
   }
 
   /* Coverage among a set of players */
