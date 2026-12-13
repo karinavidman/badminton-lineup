@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Badminton Lineup</title>
+<style>
+  :root {
+    --bg: #f4f6f3; --card: #ffffff; --ink: #14201a; --muted: #5d6b63; --line: #dfe5e0;
+    --brand: #14532d; --brand-ink: #ffffff; --a: #0f766e; --a-soft: #e3f4f1; --b: #b45309; --b-soft: #fdf0e1;
+    --ok: #15803d; --warn: #b91c1c; --chip: #eef2ee; --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1512; --card: #18211c; --ink: #e8efe9; --muted: #9aaba1; --line: #2a362f;
+      --brand: #1f7a44; --a: #2dd4bf; --a-soft: #123330; --b: #fbbf24; --b-soft: #3a2a10;
+      --ok: #4ade80; --warn: #f87171; --chip: #223029;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  header { background: var(--brand); color: var(--brand-ink); padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+    display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 700; }
+  header .sub { font-size: 13px; opacity: .85; }
+  main { padding: 14px 14px calc(90px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--line);
+    display: flex; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+  nav button { flex: 1; background: none; border: 0; padding: 12px 0 14px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  nav button.on { color: var(--brand); box-shadow: inset 0 3px 0 var(--brand); }
+  @media (prefers-color-scheme: dark) { nav button.on { color: var(--ok); box-shadow: inset 0 3px 0 var(--ok); } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .label { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 12px; padding: 12px 14px; font-weight: 600; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-size: 18px; padding: 16px; width: 100%; }
+  .btn.primary:disabled { opacity: .45; }
+  .btn.danger { color: var(--warn); }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* court */
+  .game { display: grid; gap: 8px; }
+  .team { border-radius: 12px; padding: 12px 14px; font-size: 26px; font-weight: 800; line-height: 1.2; }
+  .team.a { background: var(--a-soft); color: var(--a); border-left: 6px solid var(--a); }
+  .team.b { background: var(--b-soft); color: var(--b); border-left: 6px solid var(--b); }
+  .team .amp { font-weight: 500; opacity: .7; padding: 0 4px; }
+  .vs { text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 5px 11px; font-size: 14px; font-weight: 600; }
+  .next-line { font-size: 18px; font-weight: 700; }
+  .next-line .x { color: var(--muted); font-weight: 500; font-size: 14px; padding: 0 6px; }
+  .banner { border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+  .banner.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); font-weight: 600; }
+  .banner.warn { background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); font-weight: 600; }
+  /* roster */
+  .prow { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .prow:last-child { border-bottom: 0; }
+  .pnum { color: var(--muted); font-weight: 700; text-align: center; }
+  .prow input[type=text] { width: 100%; font: inherit; font-size: 17px; padding: 9px 10px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--bg); color: var(--ink); }
+  .prow input.dup { border-color: var(--warn); }
+  .pact { display: flex; gap: 4px; align-items: center; }
+  .icon { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; width: 36px; height: 38px; font-size: 15px; }
+  .icon:disabled { opacity: .3; }
+  .toggle { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 14px; min-width: 70px; background: var(--card); color: var(--muted); }
+  .toggle.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .status { font-size: 13px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+  .status.in { color: var(--ok); }
+  .status.left { color: var(--warn); }
+  .field { display: grid; grid-template-columns: 1fr 110px; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .field input { font: inherit; font-size: 17px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; width: 100%; background: var(--bg); color: var(--ink); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: var(--card); color: var(--ink); padding: 10px 0; font-weight: 600; }
+  .seg button.on { background: var(--brand); color: #fff; }
+  /* stats */
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .bar { height: 10px; background: var(--chip); border-radius: 99px; overflow: hidden; margin: 4px 0 10px; }
+  .bar > div { height: 100%; background: var(--ok); }
+  .grid { overflow-x: auto; }
+  .grid table { font-size: 13px; }
+  .grid td, .grid th { text-align: center; padding: 6px 4px; min-width: 34px; }
+  .grid td.z { color: var(--warn); font-weight: 800; }
+  .grid td.y { color: var(--ok); font-weight: 700; }
+  .grid td.self { background: var(--chip); }
+  .hist { list-style: none; padding: 0; margin: 0; }
+  .hist li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .hist li.ev { color: var(--muted); font-size: 13px; padding: 5px 0; }
+  .hist .gs { color: var(--ok); font-weight: 700; font-size: 13px; }
+  /* sheet */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 10; display: flex; align-items: flex-end; }
+  .sheet { background: var(--card); width: 100%; max-width: 560px; margin: 0 auto; border-radius: 18px 18px 0 0;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 80vh; overflow: auto; }
+  .sheet .opt { display: block; width: 100%; text-align: left; margin-bottom: 8px; font-size: 17px; }
+  .sheet input { font: inherit; font-size: 17px; padding: 11px; border: 1px solid var(--line); border-radius: 10px; width: 100%; background: var(--bg); color: var(--ink); }
+  .empty { text-align: center; padding: 30px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Badminton Lineup</h1><div class="sub" id="hsub"></div></div>
+</header>
+<main id="view"></main>
+<nav>
+  <button data-tab="court">Court</button>
+  <button data-tab="players">Players</button>
+  <button data-tab="stats">Stats</button>
+</nav>
+<div id="sheet"></div>
+
+<script src="engine.js"></script>
+<script>
+"use strict";
+const E = window.LineupEngine;
+const KEY = "badmintonLineup.v1";
+const MAXP = 10;
+
+/* ---------- state ---------- */
+let st = load() || {
+  roster: [{ name: "", here: true }, { name: "", here: true }, { name: "", here: true }, { name: "", here: true }],
+  settings: { mpg: 12, len: 120, mode: "off" },
+  session: null,           // { events: [], undo: [], startedAt }
+  tab: "players",
+};
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+function save() { localStorage.setItem(KEY, JSON.stringify(st)); }
+
+const n = () => st.roster.length;
+const name = (p) => (st.roster[p] && st.roster[p].name.trim()) || "#" + (p + 1);
+const planned = () => { const g = Math.floor((+st.settings.len || 0) / (+st.settings.mpg || 1)); return g > 0 ? g : null; };
+const ev = () => (st.session ? st.session.events : []);
+const S = () => E.replay(n(), ev(), st.settings.mode);
+const games = () => ev().filter((e) => e.t === "game");
+const current = () => { const g = games(); return g.length ? g[g.length - 1] : null; };
+
+function commit(newEvents) {
+  st.session.undo.push(JSON.stringify({ events: st.session.events, roster: st.roster }));
+  if (st.session.undo.length > 60) st.session.undo.shift();
+  st.session.events = newEvents;
+  save(); render();
+}
+
+/* ---------- helpers ---------- */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
+  return el;
+}
+const fmt1 = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
+const teamEl = (cls, pair) => h("div", { class: "team " + cls }, name(pair[0]), h("span", { class: "amp" }, "&"), name(pair[1]));
+function resting(g, s) { const on = new Set([...g.a, ...g.b]); return s.present.filter((p) => !on.has(p)); }
+function mins(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : m + " min"; }
+
+/* ---------- views ---------- */
+function render() {
+  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === st.tab));
+  const v = document.getElementById("view");
+  v.replaceChildren(st.tab === "court" ? courtView() : st.tab === "stats" ? statsView() : playersView());
+  softUpdate();
+  const p = planned();
+  document.getElementById("hsub").textContent = st.session
+    ? "Game " + games().length + (p ? " of ~" + p : "") + " · " + S().present.length + " here"
+    : "Set up your players";
+}
+
+function courtView() {
+  if (!st.session) {
+    return h("div", { class: "card empty" }, h("h2", {}, "No session yet"),
+      h("p", { class: "muted" }, "Add your players in priority order, mark who is here, then start."),
+      h("button", { class: "btn primary", onclick: () => { st.tab = "players"; render(); } }, "Set up players"));
+  }
+  const s = S(), cur = current(), wrap = h("div", {});
+  const sAfter = s; // the current game is already in the event list
+  if (s.present.length < 4) {
+    wrap.append(h("div", { class: "banner warn" }, "Only " + s.present.length + " players here. Mark an arrival to continue (4 needed)."));
+  } else if (E.isGoodStop(sAfter)) {
+    wrap.append(h("div", { class: "banner ok" }, "✓ Good place to finish after this game: games are even and every pair has partnered and faced each other."));
+  } else {
+    const f = E.forecastGoodStop(n(), ev(), st.settings.mode, planned(), 40);
+    if (f) wrap.append(h("div", { class: "banner ok", style: "font-weight:500" },
+      "Next good stop: after game " + f + " (~" + mins((f - games().length) * st.settings.mpg) + " from the end of this game)"));
+  }
+  if (cur) {
+    const r = resting(cur, s);
+    wrap.append(h("div", { class: "card" },
+      h("p", { class: "label" }, "NOW · GAME " + games().length),
+      h("div", { class: "game" }, teamEl("a", cur.a), h("div", { class: "vs" }, "VS"), teamEl("b", cur.b)),
+      r.length ? h("div", { style: "margin-top:12px" }, h("p", { class: "label" }, "RESTING"),
+        h("div", { class: "chips" }, r.map((p) => h("span", { class: "chip" }, name(p))))) : null));
+  }
+  const nxt = E.nextGame(n(), ev(), st.settings.mode, planned());
+  wrap.append(h("button", { class: "btn primary", disabled: !nxt, onclick: () => commit(ev().concat([{ t: "game", a: nxt.a, b: nxt.b }])) },
+    cur ? "Game done → start game " + (games().length + 1) : "Start game 1"));
+  if (nxt) {
+    const s2 = E.replay(n(), ev().concat([{ t: "game", a: nxt.a, b: nxt.b }]), st.settings.mode);
+    const r2 = resting(nxt, s2);
+    wrap.append(h("div", { class: "card", style: "margin-top:12px" },
+      h("p", { class: "label" }, "UP NEXT · GAME " + (games().length + 1)),
+      h("div", { class: "next-line" }, name(nxt.a[0]) + " & " + name(nxt.a[1]), h("span", { class: "x" }, "vs"), name(nxt.b[0]) + " & " + name(nxt.b[1])),
+      r2.length ? h("div", { class: "small muted", style: "margin-top:6px" }, "Resting: " + r2.map(name).join(", ")) : null));
+  }
+  wrap.append(h("div", { class: "row3", style: "margin-top:4px" },
+    h("button", { class: "btn", onclick: arrivedSheet }, "+ Arrived"),
+    h("button", { class: "btn", onclick: leftSheet }, "Left"),
+    h("button", { class: "btn", disabled: !st.session.undo.length, onclick: undo }, "↶ Undo")));
+  return wrap;
+}
+
+function playersView() {
+  const wrap = h("div", {});
+  const live = !!st.session;
+  const names = st.roster.map((r) => r.name.trim().toLowerCase());
+  const dup = (i) => !!names[i] && names.filter((x) => x === names[i]).length > 1;
+  const s = live ? S() : null;
+  const list = h("div", { class: "card" },
+    h("h2", {}, live ? "Players" : "Roster (priority order)"),
+    h("p", { class: "small muted", style: "margin-top:-4px" }, live
+      ? "Tap Arrived, Left or Back as people come and go. Order is locked during a session."
+      : "#1 has the most priority: they start first and get any extra game when games can't split evenly."));
+  st.roster.forEach((r, i) => {
+    const input = h("input", { type: "text", value: r.name, placeholder: "Player " + (i + 1), maxlength: 20, class: dup(i) ? "dup" : "",
+      oninput: (e) => { r.name = e.target.value; save(); softUpdate(); } });
+    let act;
+    if (!live) {
+      act = h("div", { class: "pact" },
+        h("button", { class: "toggle" + (r.here ? " on" : ""), onclick: () => { r.here = !r.here; save(); render(); } }, r.here ? "Here" : "Not yet"),
+        h("button", { class: "icon", disabled: i === 0, title: "Move up", onclick: () => move(i, -1) }, "▲"),
+        h("button", { class: "icon", disabled: i === st.roster.length - 1, title: "Move down", onclick: () => move(i, 1) }, "▼"),
+        h("button", { class: "icon", title: "Remove", onclick: () => { st.roster.splice(i, 1); save(); render(); } }, "✕"));
+    } else {
+      const stt = s.status[i];
+      act = h("div", { class: "pact" },
+        h("span", { class: "status " + stt }, stt === "in" ? "Here" : stt === "left" ? "Left" : "Not yet"),
+        stt === "in" ? h("button", { class: "toggle", onclick: () => doLeave(i) }, "Left")
+          : h("button", { class: "toggle on", onclick: () => doArrive(i) }, stt === "left" ? "Back" : "Arrived"));
+    }
+    list.append(h("div", { class: "prow" }, h("div", { class: "pnum" }, i + 1), input, act));
+  });
+  if (st.roster.length < MAXP) {
+    list.append(h("button", { class: "btn", style: "width:100%;margin-top:10px", onclick: () => {
+      if (live) { walkIn(); return; }
+      st.roster.push({ name: "", here: true }); save(); render();
+      const ins = document.querySelectorAll(".prow input"); ins[ins.length - 1].focus();
+    } }, live ? "+ Add walk-in player" : "+ Add player"));
+  }
+  list.append(h("p", { id: "dupwarn", class: "small", style: "color:var(--warn)", hidden: !names.some((x, i) => dup(i)) }, "Two players have the same name. Make each name different."));
+  wrap.append(list);
+
+  const set = st.settings;
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Settings"),
+    h("label", { class: "field" }, h("span", {}, "Minutes per game"),
+      h("input", { type: "number", min: 3, max: 60, value: set.mpg, inputmode: "numeric", onchange: (e) => { set.mpg = Math.max(3, +e.target.value || 12); save(); render(); } })),
+    h("label", { class: "field" }, h("span", {}, "Session length (minutes)"),
+      h("input", { type: "number", min: 0, max: 600, value: set.len, inputmode: "numeric", onchange: (e) => { set.len = Math.max(0, +e.target.value || 0); save(); render(); } })),
+    h("p", { class: "small muted", style: "margin:-2px 0 12px" }, planned()
+      ? "About " + planned() + " games. In the last few, any extra game goes to the top of the roster."
+      : "No end time set: extra games go to the top of the roster only when tied."),
+    h("p", { class: "label" }, "LATE ARRIVAL CATCH-UP"),
+    h("div", { class: "seg" }, ["off", "partial", "full"].map((m) =>
+      h("button", { class: set.mode === m ? "on" : "", onclick: () => { set.mode = m; save(); render(); } }, m[0].toUpperCase() + m.slice(1)))),
+    h("p", { class: "small muted", style: "margin:8px 0 0" }, {
+      off: "Off: a late player joins the very next game, then gets a fair share from when they arrived.",
+      partial: "Partial: a late player also gets a small head start (about 4 games of catch-up at most). Works best with 6+ players here.",
+      full: "Full: a late player plays until level with everyone. With few players this can mean many games in a row.",
+    }[set.mode])));
+
+  if (!live) {
+    wrap.append(h("button", { id: "startBtn", class: "btn primary", onclick: startSession }));
+  } else {
+    wrap.append(h("button", { class: "btn danger", style: "width:100%", onclick: () => confirmSheet(
+      "End this session?", "Games and history will be cleared. The roster stays. Export first if you want a record.",
+      "End session", () => { st.session = null; st.roster.forEach((r) => (r.here = true)); save(); render(); }) }, "End session"));
+  }
+  return wrap;
+}
+
+function statsView() {
+  if (!st.session) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Stats appear once a session starts."));
+  const s = S(), wrap = h("div", {});
+  const tbl = h("table", {}, h("tr", {}, h("th", {}, "Player"), h("th", {}, "Played"), h("th", {}, "Rested"), h("th", {}, "Due"), h("th", {}, "")));
+  st.roster.forEach((r, p) => {
+    if (s.status[p] === "out") return;
+    tbl.append(h("tr", {}, h("td", {}, (p + 1) + ". " + name(p)), h("td", {}, s.played[p]), h("td", {}, s.rested[p]),
+      h("td", {}, s.status[p] === "in" ? fmt1(s.owed[p] / E.U) : "-"),
+      h("td", {}, h("span", { class: "status " + s.status[p] }, s.status[p] === "in" ? "Here" : "Left"))));
+  });
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Games"), tbl,
+    h("p", { class: "small muted", style: "margin:8px 0 0" }, "Due = games owed vs fair share since arrival. Within ±1 is fair; positive plays sooner.")));
+
+  const c = E.coverage(s, s.present);
+  const pct = (x) => (c.pairs ? Math.round((100 * x) / c.pairs) : 0);
+  const which = st.grid || "partner";
+  const grid = h("table", {});
+  grid.append(h("tr", {}, h("th", {}, ""), s.present.map((q) => h("th", {}, name(q).slice(0, 4)))));
+  for (const p of s.present) {
+    grid.append(h("tr", {}, h("th", { style: "text-align:left" }, name(p).slice(0, 6)), s.present.map((q) => {
+      if (p === q) return h("td", { class: "self" }, "");
+      const v = (which === "partner" ? s.partner : s.opp)[E.pk(p, q)] || 0;
+      return h("td", { class: v ? "y" : "z" }, v);
+    })));
+  }
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Coverage (players here)"),
+    h("div", { class: "small" }, "Partners: " + c.partnered + " of " + c.pairs + " pairs"), h("div", { class: "bar" }, h("div", { style: "width:" + pct(c.partnered) + "%" })),
+    h("div", { class: "small" }, "Opponents: " + c.faced + " of " + c.pairs + " pairs"), h("div", { class: "bar" }, h("div", { style: "width:" + pct(c.faced) + "%" })),
+    h("div", { class: "seg", style: "grid-template-columns:1fr 1fr;margin-bottom:10px" },
+      h("button", { class: which === "partner" ? "on" : "", onclick: () => { st.grid = "partner"; render(); } }, "Partnered"),
+      h("button", { class: which === "opp" ? "on" : "", onclick: () => { st.grid = "opp"; render(); } }, "Faced")),
+    h("div", { class: "grid" }, grid),
+    h("p", { class: "small muted", style: "margin:8px 0 0" }, "Times each pair " + (which === "partner" ? "partnered" : "played against each other") + ". Red 0 = not yet.")));
+
+  const hist = h("ol", { class: "hist" });
+  let gi = 0;
+  const evs = ev();
+  evs.forEach((e, i) => {
+    if (e.t === "arrive" && evs.slice(0, i).some((x) => x.t === "game")) hist.append(h("li", { class: "ev" }, "→ " + name(e.p) + " arrived"));
+    else if (e.t === "leave") hist.append(h("li", { class: "ev" }, "← " + name(e.p) + " left"));
+    else if (e.t === "game") {
+      gi++;
+      const sp = E.replay(n(), evs.slice(0, i + 1), st.settings.mode);
+      const r = resting(e, sp);
+      hist.append(h("li", {}, h("b", {}, gi + ". "), name(e.a[0]) + " & " + name(e.a[1]) + "  vs  " + name(e.b[0]) + " & " + name(e.b[1]),
+        r.length ? h("div", { class: "small muted" }, "Rest: " + r.map(name).join(", ")) : null,
+        E.isGoodStop(sp) ? h("div", { class: "gs" }, "✓ good stop") : null));
+    }
+  });
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "History"), hist));
+  wrap.append(h("div", { class: "row2" },
+    h("button", { class: "btn", onclick: exportCsv }, "Download CSV"),
+    h("button", { class: "btn", onclick: shareSummary }, "Share summary")));
+  return wrap;
+}
+
+/* Name typing must not rebuild the page (that would drop focus), so the
+   things that depend on names are refreshed in place. */
+function softUpdate() {
+  const names = st.roster.map((r) => r.name.trim().toLowerCase());
+  const dup = (i) => !!names[i] && names.filter((x) => x === names[i]).length > 1;
+  document.querySelectorAll(".prow input[type=text]").forEach((el, i) => el.classList.toggle("dup", dup(i)));
+  const dups = names.some((x, i) => dup(i));
+  const w = document.getElementById("dupwarn"); if (w) w.hidden = !dups;
+  const b = document.getElementById("startBtn");
+  if (b) {
+    const here = st.roster.filter((r) => r.here).length;
+    const unnamed = st.roster.some((r) => r.here && !r.name.trim());
+    const ok = here >= 4 && !dups && !unnamed;
+    b.disabled = !ok;
+    b.textContent = ok ? "Start session (" + here + " here)" : here < 4 ? "Need 4 players here to start"
+      : dups ? "Fix duplicate names" : "Type a name for everyone marked Here";
+  }
+}
+
+/* ---------- actions ---------- */
+function move(i, d) { const r = st.roster; [r[i], r[i + d]] = [r[i + d], r[i]]; save(); render(); }
+
+function startSession() {
+  st.roster.forEach((r) => (r.name = r.name.trim()));
+  const events = [];
+  st.roster.forEach((r, p) => { if (r.here) events.push({ t: "arrive", p }); });
+  const g = E.nextGame(n(), events, st.settings.mode, planned());
+  events.push({ t: "game", a: g.a, b: g.b });
+  st.session = { events, undo: [], startedAt: Date.now() };
+  st.tab = "court"; save(); render();
+}
+
+function undo() {
+  const snap = st.session.undo.pop();
+  if (!snap) return;
+  const o = JSON.parse(snap);
+  st.session.events = o.events; st.roster = o.roster;
+  save(); render();
+}
+
+function doArrive(p) { closeSheet(); commit(ev().concat([{ t: "arrive", p }])); }
+
+function doLeave(p) {
+  const cur = current();
+  const onCourt = cur && [...cur.a, ...cur.b].includes(p);
+  const fin = () => { closeSheet(); commit(ev().concat([{ t: "leave", p }])); };
+  if (!onCourt) return fin();
+  const rep = E.replacePlayer(n(), ev(), p, st.settings.mode);
+  openSheet(h("div", {}, h("h2", {}, name(p) + " is on court now"),
+    h("button", { class: "btn opt", onclick: fin }, "Finish this game first", h("div", { class: "small muted" }, "They leave after this game.")),
+    rep ? h("button", { class: "btn opt", onclick: () => { closeSheet(); commit(rep); } }, "Replace now",
+      h("div", { class: "small muted" }, "Swap in " + name(diffSub(cur, rep)) + " for the rest of this game.")) : null,
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+}
+function diffSub(cur, rep) {
+  const g = rep.filter((e) => e.t === "game").pop();
+  return [...g.a, ...g.b].find((x) => ![...cur.a, ...cur.b].includes(x));
+}
+
+function walkIn() {
+  const input = h("input", { type: "text", placeholder: "Name", maxlength: 20 });
+  openSheet(h("div", {}, h("h2", {}, "Add walk-in player"),
+    h("p", { class: "small muted" }, "They go to the bottom of the priority list and join the next game."), input,
+    h("div", { class: "row2", style: "margin-top:12px" },
+      h("button", { class: "btn", onclick: closeSheet }, "Cancel"),
+      h("button", { class: "btn", style: "background:var(--brand);color:#fff", onclick: () => {
+        const nm = input.value.trim();
+        if (!nm || st.roster.some((r) => r.name.trim().toLowerCase() === nm.toLowerCase())) { input.focus(); input.style.borderColor = "var(--warn)"; return; }
+        st.session.undo.push(JSON.stringify({ events: st.session.events, roster: st.roster }));
+        st.roster = st.roster.concat([{ name: nm, here: true }]);
+        st.session.events = ev().concat([{ t: "arrive", p: st.roster.length - 1 }]);
+        closeSheet(); save(); render();
+      } }, "Add"))));
+  setTimeout(() => input.focus(), 50);
+}
+
+function arrivedSheet() {
+  const s = S();
+  const waiting = st.roster.map((r, p) => p).filter((p) => s.status[p] !== "in");
+  openSheet(h("div", {}, h("h2", {}, "Who arrived?"),
+    h("p", { class: "small muted" }, "They play in the very next game."),
+    waiting.length ? waiting.map((p) => h("button", { class: "btn opt", onclick: () => doArrive(p) },
+      name(p), h("span", { class: "small muted" }, s.status[p] === "left" ? "  (coming back)" : ""))) : h("p", { class: "muted" }, "Everyone on the roster is here."),
+    st.roster.length < MAXP ? h("button", { class: "btn opt", onclick: () => { closeSheet(); walkIn(); } }, "+ Someone not on the roster") : null,
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+}
+
+function leftSheet() {
+  const s = S();
+  openSheet(h("div", {}, h("h2", {}, "Who left?"),
+    h("p", { class: "small muted" }, "Following games are rebuilt without them, still fair."),
+    s.present.map((p) => h("button", { class: "btn opt", onclick: () => { closeSheet(); doLeave(p); } }, name(p))),
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+}
+
+function confirmSheet(title, body, okText, fn) {
+  openSheet(h("div", {}, h("h2", {}, title), h("p", { class: "muted" }, body),
+    h("div", { class: "row2" }, h("button", { class: "btn", onclick: closeSheet }, "Cancel"),
+      h("button", { class: "btn danger", onclick: () => { closeSheet(); fn(); } }, okText))));
+}
+
+function openSheet(content) {
+  const scrim = h("div", { class: "scrim", onclick: (e) => { if (e.target === scrim) closeSheet(); } }, h("div", { class: "sheet" }, content));
+  document.getElementById("sheet").replaceChildren(scrim);
+}
+function closeSheet() { document.getElementById("sheet").replaceChildren(); }
+
+/* ---------- export ---------- */
+function rows() {
+  const out = [], evs = ev();
+  let gi = 0, note = [];
+  evs.forEach((e, i) => {
+    if (e.t === "arrive" && evs.slice(0, i).some((x) => x.t === "game")) note.push(name(e.p) + " arrived");
+    else if (e.t === "leave") note.push(name(e.p) + " left");
+    else if (e.t === "game") {
+      gi++;
+      const sp = E.replay(n(), evs.slice(0, i + 1), st.settings.mode);
+      out.push({ game: gi, a: name(e.a[0]) + " & " + name(e.a[1]), b: name(e.b[0]) + " & " + name(e.b[1]),
+        rest: resting(e, sp).map(name).join(", "), note: note.join("; "), good: E.isGoodStop(sp) });
+      note = [];
+    }
+  });
+  return out;
+}
+function exportCsv() {
+  const q = (x) => '"' + String(x).replace(/"/g, '""') + '"';
+  const s = S();
+  const lines = [["Game", "Team A", "Team B", "Resting", "Changes before game", "Good stop"].map(q).join(",")];
+  rows().forEach((r) => lines.push([r.game, r.a, r.b, r.rest, r.note, r.good ? "yes" : ""].map(q).join(",")));
+  lines.push("", ["Player", "Played", "Rested", "Status"].map(q).join(","));
+  st.roster.forEach((r, p) => { if (s.status[p] !== "out") lines.push([name(p), s.played[p], s.rested[p], s.status[p] === "in" ? "Here" : "Left"].map(q).join(",")); });
+  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" });
+  const a = h("a", { href: URL.createObjectURL(blob), download: "badminton-" + new Date().toISOString().slice(0, 10) + ".csv" });
+  document.body.append(a); a.click(); a.remove();
+}
+async function shareSummary() {
+  const s = S();
+  const d = new Date(st.session.startedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const ppl = st.roster.map((r, p) => p).filter((p) => s.status[p] !== "out").map((p) => name(p) + " " + s.played[p]).join(", ");
+  const text = "Badminton " + d + ": " + games().length + " games.\nGames played: " + ppl + "\n\n" +
+    rows().map((r) => r.game + ". " + r.a + " vs " + r.b).join("\n");
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); alert("Summary copied"); }
+  } catch (e) { /* share cancelled */ }
+}
+
+/* ---------- boot ---------- */
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => { st.tab = b.dataset.tab; save(); render(); }));
+render();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
