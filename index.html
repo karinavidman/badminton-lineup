@@ -95,6 +95,16 @@
   .win .dot { width: 10px; height: 10px; border-radius: 50%; }
   .win.a .dot { background: var(--a); } .win.b .dot { background: var(--b); }
   .win:active { transform: scale(.96); background: var(--raised); }
+  .rank td:first-child, .rank th:first-child { width: 28px; color: var(--ink3); }
+  .rank tr.top td { font-weight: 600; }
+  .rank tr.top td:first-child { color: var(--accent); }
+  .rank td.nm2, .log td.nm2, .log th:nth-child(n+2) { text-align: left; }
+  .rank th:nth-child(2) { text-align: left; }
+  .best { display: grid; gap: 8px; margin-bottom: 12px; }
+  .best .card { margin: 0; display: flex; align-items: center; gap: 12px; }
+  .best svg.i { width: 22px; height: 22px; color: var(--accent); }
+  .best .v { font-size: 18px; font-weight: 600; }
+  .best .l { font-size: 14px; color: var(--ink3); }
   .win-line { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--accent); }
   .win-line svg.i { width: 16px; height: 16px; }
   .team .pname { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
@@ -203,6 +213,7 @@
 <nav>
   <button data-tab="court"></button>
   <button data-tab="games"></button>
+  <button data-tab="results"></button>
   <button data-tab="players"></button>
   <button data-tab="stats"></button>
 </nav>
@@ -214,7 +225,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v8"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v9"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -254,6 +265,7 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const ICONS = {
+  get results() { return this.trophy; },
   court: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>',
   games: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   players: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -315,7 +327,7 @@ function render() {
   const before = FLIP && st.tab === "court" && lastTab === "court" ? snap() : null;
   const tabChanged = lastTab !== null && lastTab !== st.tab;
   FLIP = false; lastTab = st.tab;
-  v.replaceChildren(st.tab === "court" ? courtView() : st.tab === "games" ? gamesView() : st.tab === "stats" ? statsView() : playersView());
+  v.replaceChildren(st.tab === "court" ? courtView() : st.tab === "games" ? gamesView() : st.tab === "results" ? resultsView() : st.tab === "stats" ? statsView() : playersView());
   if (before) flip(before);
   if (tabChanged && !calm() && v.firstChild) v.firstChild.classList.add("fadein");
   if (ENTER) { ENTER = false; const c = v.querySelector(".court"); if (c && !calm()) c.classList.add("enter"); }
@@ -510,6 +522,53 @@ function gamesView() {
     h("div", { class: "row2", style: "margin-top:12px" },
       h("button", { class: "btn", onclick: () => { st.more = (st.more || 0) + 5; render(); } }, ic("plus"), "Show 5 more"),
       h("button", { class: "btn", disabled: !st.more, onclick: () => { st.more = 0; render(); } }, "Show fewer"))));
+  return wrap;
+}
+
+/* Rankings from the games that have a winner. Ties share a rank. */
+function rankRows(map) {
+  const rows = [...map.values()].map((r) => Object.assign(r, { pct: r.played ? r.won / r.played : 0 }));
+  rows.sort((x, y) => y.won - x.won || y.pct - x.pct || x.order - y.order);
+  let rank = 0, prev = null;
+  rows.forEach((r, i) => { if (!prev || prev.won !== r.won || prev.pct !== r.pct) rank = i + 1; r.rank = rank; prev = r; });
+  return rows;
+}
+function resultsView() {
+  if (!st.session) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Results appear once a session starts"));
+  const decided = games().filter((g) => winnerOf(g));
+  if (!decided.length) return h("div", { class: "card empty" }, h("h2", {}, "No winners yet"),
+    h("p", { class: "muted" }, "On the Court tab, tap Won beside the side that won. Rankings appear here"));
+  const players = new Map(), pairs = new Map();
+  const bump = (map, key, label, order, won) => {
+    const r = map.get(key) || { label, order, won: 0, played: 0 };
+    r.played++; if (won) r.won++; map.set(key, r);
+  };
+  decided.forEach((g) => ["a", "b"].forEach((side) => {
+    const pr = g[side], won = g.w === side;
+    pr.forEach((q) => bump(players, q, name(q), q, won));
+    const srt = pr.slice().sort((x, y) => x - y);
+    bump(pairs, E.pk(pr[0], pr[1]), name(srt[0]) + " & " + name(srt[1]), srt[0] * 100 + srt[1], won);
+  }));
+  const pl = rankRows(players), pa = rankRows(pairs);
+  const table = (rows, head) => h("table", { class: "rank" },
+    h("tr", {}, h("th", {}, "#"), h("th", {}, head), h("th", {}, "Won"), h("th", {}, "Played"), h("th", {}, "Win %")),
+    rows.map((r) => h("tr", { class: r.rank === 1 ? "top" : "" }, h("td", {}, r.rank), h("td", { class: "nm2" }, r.label),
+      h("td", {}, r.won), h("td", {}, r.played), h("td", {}, Math.round(r.pct * 100) + "%"))));
+  const top = (rows) => { const t = rows.filter((r) => r.rank === 1); return { names: t.map((r) => r.label).join("; "), won: t[0].won }; };
+  const bp = top(pa), bq = top(pl);
+  const wrap = h("div", {});
+  wrap.append(h("div", { class: "best" },
+    h("div", { class: "card" }, ic("trophy"), h("div", {}, h("div", { class: "l" }, "Most wins as a pair"), h("div", { class: "v" }, bp.names + ", " + bp.won))),
+    h("div", { class: "card" }, ic("trophy"), h("div", {}, h("div", { class: "l" }, "Most wins as a player"), h("div", { class: "v" }, bq.names + ", " + bq.won)))));
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Players"), table(pl, "Player"),
+    h("p", { class: "small muted", style: "margin:8px 0 0" }, "Counts only games with a winner (" + decided.length + " of " + games().length + "). Every game a player was in counts for them, so players who played more games can rank higher on wins.")));
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Pairs"), table(pa, "Pair")));
+  const log = h("table", { class: "log" }, h("tr", {}, h("th", {}, "Game"), h("th", {}, "Winners"), h("th", {}, "Beat")));
+  decided.map((g, i) => ({ g, n: games().indexOf(g) + 1 })).reverse().forEach(({ g, n: gn }) => {
+    const w = winnerOf(g), l = g.w === "a" ? g.b : g.a;
+    log.append(h("tr", {}, h("td", {}, gn), h("td", { class: "nm2" }, pairName(w)), h("td", { class: "nm2 muted" }, pairName(l))));
+  });
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Game results"), log));
   return wrap;
 }
 
@@ -758,7 +817,7 @@ async function shareSummary() {
 }
 
 /* ---------- boot ---------- */
-const TABS = { court: "Court", games: "Games", players: "Players", stats: "Stats" };
+const TABS = { court: "Court", games: "Games", results: "Results", players: "Players", stats: "Stats" };
 document.querySelectorAll("nav button").forEach((b) => { b.append(ic(b.dataset.tab), TABS[b.dataset.tab]); });
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => { st.tab = b.dataset.tab; save(); render(); }));
 render();
