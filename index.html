@@ -51,6 +51,8 @@
   .team { border-radius: 12px; padding: 12px 14px; font-size: 26px; font-weight: 800; line-height: 1.2; }
   .team.a { background: var(--a-soft); color: var(--a); border-left: 6px solid var(--a); }
   .team.b { background: var(--b-soft); color: var(--b); border-left: 6px solid var(--b); }
+  .team .pname { font: inherit; color: inherit; background: none; border: 0; padding: 0;
+    text-decoration: underline dotted 2px; text-underline-offset: 5px; cursor: pointer; }
   .team .amp { font-weight: 500; opacity: .7; padding: 0 4px; }
   .vs { text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -168,7 +170,10 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const fmt1 = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
-const teamEl = (cls, pair) => h("div", { class: "team " + cls }, name(pair[0]), h("span", { class: "amp" }, "&"), name(pair[1]));
+const teamEl = (cls, pair, tap) => h("div", { class: "team " + cls },
+  tap ? h("button", { class: "pname", onclick: () => tap(pair[0]) }, name(pair[0])) : name(pair[0]),
+  h("span", { class: "amp" }, "&"),
+  tap ? h("button", { class: "pname", onclick: () => tap(pair[1]) }, name(pair[1])) : name(pair[1]));
 function resting(g, s) { const on = new Set([...g.a, ...g.b]); return s.present.filter((p) => !on.has(p)); }
 function mins(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : m + " min"; }
 
@@ -207,7 +212,8 @@ function courtView() {
     const r = resting(cur, s);
     wrap.append(h("div", { class: "card" },
       h("p", { class: "label" }, "NOW · GAME " + games().length),
-      h("div", { class: "game" }, teamEl("a", cur.a), h("div", { class: "vs" }, "VS"), teamEl("b", cur.b)),
+      h("div", { class: "game" }, teamEl("a", cur.a, restNow), h("div", { class: "vs" }, "VS"), teamEl("b", cur.b, restNow)),
+      h("p", { class: "small muted", style: "margin:8px 0 0" }, "Tap a name to rest them from this game."),
       r.length ? h("div", { style: "margin-top:12px" }, h("p", { class: "label" }, "RESTING"),
         h("div", { class: "chips" }, r.map((p) => h("span", { class: "chip" }, name(p))))) : null));
   }
@@ -228,7 +234,7 @@ function courtView() {
   wrap.append(h("div", { class: "row2", style: "margin-top:4px" },
     h("button", { class: "btn", onclick: arrivedSheet }, "+ Arrived"),
     h("button", { class: "btn", onclick: leftSheet }, "Left"),
-    h("button", { class: "btn", onclick: sitoutSheet }, "⏸ Sit out next"),
+    h("button", { class: "btn", onclick: restSheet }, "⏸ Rest a player"),
     h("button", { class: "btn", disabled: !st.session.undo.length, onclick: undo }, "↶ Undo")));
   return wrap;
 }
@@ -482,21 +488,33 @@ function arrivedSheet() {
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
 
-function sitoutSheet() {
-  const s = S();
-  const nxt = E.nextGame(n(), ev(), st.settings.mode, planned());
-  const inNext = new Set(nxt ? [...nxt.a, ...nxt.b] : []);
-  const canSit = s.avail.length > 4;
-  openSheet(h("div", {}, h("h2", {}, "Who wants to rest next game?"),
-    h("p", { class: "small muted" }, "They skip the next game only and get it back later, so games stay even."),
-    canSit ? null : h("p", { class: "small", style: "color:var(--warn)" }, "Only 4 players can play next game, so nobody else can sit out."),
-    s.present.map((p) => {
-      const sitting = s.sitout.has(p);
-      return h("button", { class: "btn opt", disabled: !sitting && !canSit,
-        onclick: () => { closeSheet(); commit(ev().concat([{ t: sitting ? "sitin" : "sitout", p }])); } },
-        name(p), h("span", { class: "small muted" }, sitting ? "  (sitting out, tap to cancel)" : inNext.has(p) ? "  (in next game)" : ""));
-    }),
+/* Rest a player from the game on screen: they come off, the fairest resting
+   player takes their exact spot, the other three stay. They remain present,
+   so they get the game back later. */
+function restSheet() {
+  const cur = current();
+  if (!cur) return;
+  openSheet(h("div", {}, h("h2", {}, "Who wants to rest this game?"),
+    h("p", { class: "small muted" }, "They come off this game and get it back later, so games stay even. Tip: you can also tap a name on the game."),
+    [...cur.a, ...cur.b].map((p) => h("button", { class: "btn opt", onclick: () => restNow(p) }, name(p))),
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+}
+function restNow(p) {
+  const cur = current();
+  const rep = E.replacePlayer(n(), ev(), p, st.settings.mode, "sitout");
+  if (!rep) {
+    openSheet(h("div", {}, h("h2", {}, "Nobody free to swap in"),
+      h("p", { class: "muted" }, "Everyone here is already in this game, so " + name(p) + " can't rest it. Use Left if they're going home."),
+      h("button", { class: "btn opt", onclick: closeSheet }, "OK")));
+    return;
+  }
+  const sub = diffSub(cur, rep);
+  const g = rep.filter((e) => e.t === "game").pop();
+  const partner = g.a.includes(sub) ? g.a.find((x) => x !== sub) : g.b.find((x) => x !== sub);
+  openSheet(h("div", {}, h("h2", {}, "Rest " + name(p) + " this game?"),
+    h("p", { class: "muted" }, name(sub) + " comes in and plays with " + name(partner) + ". " + name(p) + " gets the game back later."),
+    h("div", { class: "row2" }, h("button", { class: "btn", onclick: closeSheet }, "Cancel"),
+      h("button", { class: "btn", style: "background:var(--brand);color:#fff", onclick: () => { closeSheet(); commit(rep); } }, "Rest " + name(p)))));
 }
 
 function leftSheet() {

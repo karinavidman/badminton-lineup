@@ -186,12 +186,14 @@
 
   /* "Left mid-game, replace now": the last game loses `leaver`, the most owed
      resting player takes their exact spot. Returns a new event list or null. */
-  function replacePlayer(n, events, leaver, mode) {
+  /* kind "leave": left mid-game. kind "sitout": rests this game by request,
+     stays present and gets the game back later. */
+  function replacePlayer(n, events, leaver, mode, kind) {
     let gi = -1;
     events.forEach((e, i) => { if (e.t === "game") gi = i; });
     if (gi < 0) return null;
     const g = events[gi];
-    const before = events.slice(0, gi).concat([{ t: "leave", p: leaver }]);
+    const before = events.slice(0, gi).concat([{ t: kind || "leave", p: leaver }]);
     const s = replay(n, before, mode);
     const onc = new Set([...g.a, ...g.b]); onc.delete(leaver);
     const cands = s.avail.filter((p) => !onc.has(p));
