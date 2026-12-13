@@ -5,6 +5,9 @@
      {t:"arrive", p}            player p is present (before game 1 = on time)
      {t:"leave", p}             player p has gone
      {t:"game", a:[p,q], b:[r,s]}
+     {t:"sitout", p} / {t:"sitin", p}   rest the next game only / cancel that
+   A player sitting out still counts as present, so their fair share keeps
+   building and they get the game back later.
    Players are roster indexes; lower index = higher priority.
    Fairness maths is in integers (1 game = U units). */
 (function (root) {
@@ -32,7 +35,7 @@
       n, status: Array(n).fill("out"), played: Array(n).fill(0), earned: Array(n).fill(0),
       late: Array(n).fill(false), since: Array(n).fill(0), playStreak: Array(n).fill(0),
       restStreak: Array(n).fill(0), rested: Array(n).fill(0), partner: {}, opp: {}, match: {},
-      games: 0, last: null,
+      games: 0, last: null, sitout: new Set(),
     };
     for (const e of events) {
       const p = e.p;
@@ -55,6 +58,11 @@
         s.status[p] = "in";
       } else if (e.t === "leave") {
         s.status[p] = "left";
+        s.sitout.delete(p);
+      } else if (e.t === "sitout") {
+        if (s.status[p] === "in") s.sitout.add(p);
+      } else if (e.t === "sitin") {
+        s.sitout.delete(p);
       } else if (e.t === "game") {
         const a = e.a, b = e.b, four = new Set([...a, ...b]);
         const present = [];
@@ -74,10 +82,12 @@
         s.match[m] = (s.match[m] || 0) + 1;
         s.games++;
         s.last = [a.slice(), b.slice()];
+        s.sitout = new Set();
       }
     }
     s.present = [];
     for (let q = 0; q < n; q++) if (s.status[q] === "in") s.present.push(q);
+    s.avail = s.present.filter((q) => !s.sitout.has(q));
     s.owed = s.earned.map((v, q) => v - s.played[q] * U);
     return s;
   }
@@ -132,9 +142,9 @@
   }
 
   function candidates(s, planned, wt) {
-    if (s.present.length < 4) return [];
-    const forced = s.present.filter((p) => s.late[p] && s.since[p] === 0).slice(0, 4);
-    const others = s.present.filter((p) => !forced.includes(p));
+    if (s.avail.length < 4) return [];
+    const forced = s.avail.filter((p) => s.late[p] && s.since[p] === 0).slice(0, 4);
+    const others = s.avail.filter((p) => !forced.includes(p));
     others.sort((p, q) => (s.owed[q] - s.owed[p]) || (p - q));
     const k = 4 - forced.length;
     let groups;
@@ -160,7 +170,7 @@
   function nextGame(n, events, mode, planned, wt) {
     wt = wt || W;
     const s = replay(n, events, mode);
-    if (s.present.length < 4) return null;
+    if (s.avail.length < 4) return null;
     const ranked = candidates(s, planned, wt);
     if (endgame(s, planned) || LOOKAHEAD <= 1) return { a: ranked[0].a, b: ranked[0].b };
     let best = null;
@@ -184,7 +194,7 @@
     const before = events.slice(0, gi).concat([{ t: "leave", p: leaver }]);
     const s = replay(n, before, mode);
     const onc = new Set([...g.a, ...g.b]); onc.delete(leaver);
-    const cands = s.present.filter((p) => !onc.has(p));
+    const cands = s.avail.filter((p) => !onc.has(p));
     if (!cands.length) return null;
     const fresh = (p) => (s.late[p] && s.since[p] === 0 ? 1 : 0);
     cands.sort((p, q) => (fresh(q) - fresh(p)) || (s.owed[q] - s.owed[p]) || (p - q));

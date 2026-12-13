@@ -189,6 +189,8 @@ function courtView() {
   const sAfter = s; // the current game is already in the event list
   if (s.present.length < 4) {
     wrap.append(h("div", { class: "banner warn" }, "Only " + s.present.length + " players here. Mark an arrival to continue (4 needed)."));
+  } else if (s.avail.length < 4) {
+    wrap.append(h("div", { class: "banner warn" }, "Too many sitting out: only " + s.avail.length + " can play the next game. Cancel a sit-out to continue."));
   } else if (E.isGoodStop(sAfter)) {
     wrap.append(h("div", { class: "banner ok" }, "✓ Good place to finish after this game: games are even and every pair has partnered and faced each other."));
   } else {
@@ -213,11 +215,14 @@ function courtView() {
     wrap.append(h("div", { class: "card", style: "margin-top:12px" },
       h("p", { class: "label" }, "UP NEXT · GAME " + (games().length + 1)),
       h("div", { class: "next-line" }, name(nxt.a[0]) + " & " + name(nxt.a[1]), h("span", { class: "x" }, "vs"), name(nxt.b[0]) + " & " + name(nxt.b[1])),
-      r2.length ? h("div", { class: "small muted", style: "margin-top:6px" }, "Resting: " + r2.map(name).join(", ")) : null));
+      r2.length ? h("div", { class: "small muted", style: "margin-top:6px" }, "Resting: " + r2.map(name).join(", ")) : null,
+      s.sitout.size ? h("div", { class: "small", style: "margin-top:4px;color:var(--b);font-weight:600" },
+        "⏸ Sitting out by request: " + [...s.sitout].map(name).join(", ")) : null));
   }
-  wrap.append(h("div", { class: "row3", style: "margin-top:4px" },
+  wrap.append(h("div", { class: "row2", style: "margin-top:4px" },
     h("button", { class: "btn", onclick: arrivedSheet }, "+ Arrived"),
     h("button", { class: "btn", onclick: leftSheet }, "Left"),
+    h("button", { class: "btn", onclick: sitoutSheet }, "⏸ Sit out next"),
     h("button", { class: "btn", disabled: !st.session.undo.length, onclick: undo }, "↶ Undo")));
   return wrap;
 }
@@ -333,9 +338,10 @@ function statsView() {
     else if (e.t === "game") {
       gi++;
       const sp = E.replay(n(), evs.slice(0, i + 1), st.settings.mode);
+      const sat = [...E.replay(n(), evs.slice(0, i), st.settings.mode).sitout];
       const r = resting(e, sp);
       hist.append(h("li", {}, h("b", {}, gi + ". "), name(e.a[0]) + " & " + name(e.a[1]) + "  vs  " + name(e.b[0]) + " & " + name(e.b[1]),
-        r.length ? h("div", { class: "small muted" }, "Rest: " + r.map(name).join(", ")) : null,
+        r.length ? h("div", { class: "small muted" }, "Rest: " + r.map(name).join(", ") + (sat.length ? " (⏸ by request: " + sat.map(name).join(", ") + ")" : "")) : null,
         E.isGoodStop(sp) ? h("div", { class: "gs" }, "✓ good stop") : null));
     }
   });
@@ -433,6 +439,23 @@ function arrivedSheet() {
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
 
+function sitoutSheet() {
+  const s = S();
+  const nxt = E.nextGame(n(), ev(), st.settings.mode, planned());
+  const inNext = new Set(nxt ? [...nxt.a, ...nxt.b] : []);
+  const canSit = s.avail.length > 4;
+  openSheet(h("div", {}, h("h2", {}, "Who wants to rest next game?"),
+    h("p", { class: "small muted" }, "They skip the next game only and get it back later, so games stay even."),
+    canSit ? null : h("p", { class: "small", style: "color:var(--warn)" }, "Only 4 players can play next game, so nobody else can sit out."),
+    s.present.map((p) => {
+      const sitting = s.sitout.has(p);
+      return h("button", { class: "btn opt", disabled: !sitting && !canSit,
+        onclick: () => { closeSheet(); commit(ev().concat([{ t: sitting ? "sitin" : "sitout", p }])); } },
+        name(p), h("span", { class: "small muted" }, sitting ? "  (sitting out, tap to cancel)" : inNext.has(p) ? "  (in next game)" : ""));
+    }),
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+}
+
 function leftSheet() {
   const s = S();
   openSheet(h("div", {}, h("h2", {}, "Who left?"),
@@ -463,6 +486,7 @@ function rows() {
     else if (e.t === "game") {
       gi++;
       const sp = E.replay(n(), evs.slice(0, i + 1), st.settings.mode);
+      for (const q of E.replay(n(), evs.slice(0, i), st.settings.mode).sitout) note.push(name(q) + " sat out by request");
       out.push({ game: gi, a: name(e.a[0]) + " & " + name(e.a[1]), b: name(e.b[0]) + " & " + name(e.b[1]),
         rest: resting(e, sp).map(name).join(", "), note: note.join("; "), good: E.isGoodStop(sp) });
       note = [];
