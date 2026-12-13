@@ -96,6 +96,10 @@
   .hist { list-style: none; padding: 0; margin: 0; }
   .hist li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
   .hist li.ev { color: var(--muted); font-size: 13px; padding: 5px 0; }
+  .hist li.sect { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--muted); padding: 14px 0 4px; border-bottom: 0; }
+  .hist li.now { background: var(--a-soft); border-radius: 10px; padding: 8px 10px; border-bottom: 0; }
+  .hist li.plan { color: var(--muted); }
+  .hist li.plan b { color: var(--ink); }
   .hist .gs { color: var(--ok); font-weight: 700; font-size: 13px; }
   /* sheet */
   .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 10; display: flex; align-items: flex-end; }
@@ -113,6 +117,7 @@
 <main id="view"></main>
 <nav>
   <button data-tab="court">Court</button>
+  <button data-tab="games">Games</button>
   <button data-tab="players">Players</button>
   <button data-tab="stats">Stats</button>
 </nav>
@@ -171,7 +176,7 @@ function mins(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + "h "
 function render() {
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === st.tab));
   const v = document.getElementById("view");
-  v.replaceChildren(st.tab === "court" ? courtView() : st.tab === "stats" ? statsView() : playersView());
+  v.replaceChildren(st.tab === "court" ? courtView() : st.tab === "games" ? gamesView() : st.tab === "stats" ? statsView() : playersView());
   softUpdate();
   const p = planned();
   document.getElementById("hsub").textContent = st.session
@@ -219,6 +224,7 @@ function courtView() {
       s.sitout.size ? h("div", { class: "small", style: "margin-top:4px;color:var(--b);font-weight:600" },
         "⏸ Sitting out by request: " + [...s.sitout].map(name).join(", ")) : null));
   }
+  wrap.append(h("button", { class: "btn", style: "width:100%;margin:0 0 8px", onclick: () => { st.tab = "games"; save(); render(); } }, "See all games →"));
   wrap.append(h("div", { class: "row2", style: "margin-top:4px" },
     h("button", { class: "btn", onclick: arrivedSheet }, "+ Arrived"),
     h("button", { class: "btn", onclick: leftSheet }, "Left"),
@@ -295,6 +301,59 @@ function playersView() {
   return wrap;
 }
 
+/* All games: played, now, and the coming games worked out from the current
+   state. Rebuilt on every change, so it always matches what will happen. */
+function gamesView() {
+  if (!st.session) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Games appear once a session starts."));
+  const wrap = h("div", {}), evs = ev(), mode = st.settings.mode;
+  const list = h("ol", { class: "hist" });
+  const line = (g) => name(g.a[0]) + " & " + name(g.a[1]) + "  vs  " + name(g.b[0]) + " & " + name(g.b[1]);
+  const restLine = (r, sat) => r.length ? h("div", { class: "small muted" }, "Rest: " + r.map(name).join(", ") +
+    (sat.length ? " (⏸ by request: " + sat.map(name).join(", ") + ")" : "")) : null;
+  const total = games().length;
+  let gi = 0;
+  list.append(h("li", { class: "sect" }, "PLAYED"));
+  evs.forEach((e, i) => {
+    if (e.t === "arrive" && evs.slice(0, i).some((x) => x.t === "game")) list.append(h("li", { class: "ev" }, "→ " + name(e.p) + " arrived"));
+    else if (e.t === "leave") list.append(h("li", { class: "ev" }, "← " + name(e.p) + " left"));
+    else if (e.t === "game") {
+      gi++;
+      const sp = E.replay(n(), evs.slice(0, i + 1), mode);
+      const sat = [...E.replay(n(), evs.slice(0, i), mode).sitout];
+      const now = gi === total;
+      if (now) list.append(h("li", { class: "sect" }, "NOW"));
+      list.append(h("li", { class: now ? "now" : "" }, h("b", {}, gi + ". "), line(e), restLine(resting(e, sp), sat),
+        E.isGoodStop(sp) ? h("div", { class: "gs" }, "✓ good stop") : null));
+    }
+  });
+  // coming games
+  const p = planned();
+  const upto = Math.max(p || 0, total + (p ? 3 : 10)) + (st.more || 0);
+  let fut = evs.slice(), s = E.replay(n(), fut, mode);
+  if (upto > total) list.append(h("li", { class: "sect" }, "COMING UP (changes if someone arrives, leaves or sits out)"));
+  let stopped = null;
+  for (let k = total + 1; k <= upto; k++) {
+    const g = E.nextGame(n(), fut, mode, p);
+    if (!g) { stopped = s.present.length < 4 ? "Not enough players for more games." : "Too many sitting out for the next game."; break; }
+    const sat = [...s.sitout];
+    fut = fut.concat([{ t: "game", a: g.a, b: g.b }]);
+    s = E.replay(n(), fut, mode);
+    list.append(h("li", { class: "plan" }, h("b", {}, k + ". "), line(g), restLine(resting(g, s), sat),
+      E.isGoodStop(s) ? h("div", { class: "gs" }, "✓ good stop") : null));
+    if (p && k === p) list.append(h("li", { class: "ev" }, "— planned end of session (~" + p + " games) —"));
+  }
+  if (stopped) list.append(h("li", { class: "ev", style: "color:var(--warn)" }, stopped));
+  const sAll = s;
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "All games"),
+    h("p", { class: "small muted", style: "margin-top:-4px" },
+      "By the end of game " + upto + ": " + sAll.present.map((q) => name(q) + " " + sAll.played[q]).join(", ")),
+    list,
+    h("div", { class: "row2", style: "margin-top:10px" },
+      h("button", { class: "btn", onclick: () => { st.more = (st.more || 0) + 5; render(); } }, "+ Show 5 more"),
+      h("button", { class: "btn", disabled: !st.more, onclick: () => { st.more = 0; render(); } }, "Show fewer"))));
+  return wrap;
+}
+
 function statsView() {
   if (!st.session) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Stats appear once a session starts."));
   const s = S(), wrap = h("div", {});
@@ -329,23 +388,7 @@ function statsView() {
     h("div", { class: "grid" }, grid),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, "Times each pair " + (which === "partner" ? "partnered" : "played against each other") + ". Red 0 = not yet.")));
 
-  const hist = h("ol", { class: "hist" });
-  let gi = 0;
-  const evs = ev();
-  evs.forEach((e, i) => {
-    if (e.t === "arrive" && evs.slice(0, i).some((x) => x.t === "game")) hist.append(h("li", { class: "ev" }, "→ " + name(e.p) + " arrived"));
-    else if (e.t === "leave") hist.append(h("li", { class: "ev" }, "← " + name(e.p) + " left"));
-    else if (e.t === "game") {
-      gi++;
-      const sp = E.replay(n(), evs.slice(0, i + 1), st.settings.mode);
-      const sat = [...E.replay(n(), evs.slice(0, i), st.settings.mode).sitout];
-      const r = resting(e, sp);
-      hist.append(h("li", {}, h("b", {}, gi + ". "), name(e.a[0]) + " & " + name(e.a[1]) + "  vs  " + name(e.b[0]) + " & " + name(e.b[1]),
-        r.length ? h("div", { class: "small muted" }, "Rest: " + r.map(name).join(", ") + (sat.length ? " (⏸ by request: " + sat.map(name).join(", ") + ")" : "")) : null,
-        E.isGoodStop(sp) ? h("div", { class: "gs" }, "✓ good stop") : null));
-    }
-  });
-  wrap.append(h("div", { class: "card" }, h("h2", {}, "History"), hist));
+  wrap.append(h("button", { class: "btn", style: "width:100%;margin-bottom:12px", onclick: () => { st.tab = "games"; save(); render(); } }, "See all games →"));
   wrap.append(h("div", { class: "row2" },
     h("button", { class: "btn", onclick: exportCsv }, "Download CSV"),
     h("button", { class: "btn", onclick: shareSummary }, "Share summary")));
