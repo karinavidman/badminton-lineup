@@ -70,15 +70,17 @@
   nav button.on { color: var(--accent-ink); }
   nav button { white-space: nowrap; }
   @media (max-width: 359px) { nav button { padding: 6px 5px; } nav { padding-left: 2px; padding-right: 2px; gap: 0; } }
-  /* Match-Up is a round button rising out of the middle of the bar */
-  nav button.mid { flex: 1.2 1 auto; justify-content: flex-end; padding-bottom: 5px; font-size: 12px; font-weight: 600; color: var(--ink); min-width: 74px; }
-  nav button.mid::before { content: ""; position: absolute; left: 50%; top: -36px; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%;
-    background: var(--card); border: 2px solid var(--accent); box-shadow: 0 -3px 12px rgba(0,0,0,.12); transition: background-color 250ms var(--ease), transform 250ms var(--ease); }
-  nav button.mid svg.i { position: absolute; left: 50%; top: -22px; margin-left: -13px; width: 26px; height: 26px; color: var(--accent); transition: color 250ms var(--ease); }
-  nav button.mid.on { color: var(--ink); }
-  nav button.mid.on::before { background: var(--accent); }
+  /* Match-Up: a round tab rising out of the bar. When selected, the sliding green box grows
+     a matching bump (#pill.bump) so box and circle read as one green piece. */
+  nav button.mid { flex: 1.15 1 auto; min-width: 72px; justify-content: flex-end; padding-bottom: 5px; font-size: 12px; font-weight: 600; }
+  nav button.mid::before { content: ""; position: absolute; left: 50%; top: -14px; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%;
+    background: var(--card); border: 2px solid var(--accent); box-shadow: 0 -2px 8px rgba(0,0,0,.1); transition: opacity 160ms var(--ease) 60ms; }
+  nav button.mid.on::before { opacity: 0; transition-delay: 0ms; }
+  nav button.mid svg.i { position: absolute; left: 50%; top: -4px; margin-left: -12px; width: 24px; height: 24px; color: var(--accent); transition: color 200ms var(--ease); }
   nav button.mid.on svg.i { color: var(--accent-ink); }
-  nav button.mid:active::before { transform: scale(.94); }
+  nav #pill::before { content: ""; position: absolute; left: 50%; top: -14px; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; background: var(--accent);
+    opacity: 0; transform: translateY(14px) scale(.7); transition: opacity 120ms var(--ease), transform 160ms var(--ease); }
+  nav #pill.bump::before { opacity: 1; transform: none; transition: opacity 200ms var(--ease) 120ms, transform 340ms var(--ease) 80ms; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; margin-bottom: 12px; }
   .label { font-size: 14px; font-weight: 500; color: var(--ink3); margin: 0 0 8px; }
@@ -133,6 +135,7 @@
   .win-line { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--accent); }
   .win-line svg.i { width: 16px; height: 16px; }
   /* each player sits in the middle of their own box: between the side line and the centre line, and between the back line and the service line */
+  .ghostwrap { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
   .team .pname { position: absolute; top: 0; bottom: var(--svc); width: 43%; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
     min-height: 72px; padding: 8px 2px; background: none; border: 0; font: inherit; font-size: 20px; font-weight: 600; line-height: 1.2;
     text-align: center; color: #fff; transition: transform 120ms var(--ease), opacity 120ms var(--ease); -webkit-touch-callout: none; user-select: none; }
@@ -291,7 +294,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v20"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v21"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -356,7 +359,7 @@ function h(tag, attrs, ...kids) {
 }
 const ICONS = {
   get results() { return this.trophy; },
-  court: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>',
+  court: '<rect x="4" y="2.5" width="16" height="19" rx="1.5"/><path d="M4 12h16M4 7h16M4 17h16M12 2.5V7M12 17v4.5"/>',
   games: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   players: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   stats: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
@@ -401,21 +404,42 @@ function mins(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + "h "
    where they are now (court or bench), so you can see who swapped. */
 let FLIP = false, ENTER = false, lastTab = null;
 const EASE = "cubic-bezier(.23,1,.32,1)";
-const SWAP = "cubic-bezier(.45,.05,.2,1)";   // gentle start and finish for players moving between court and bench
+const SWAP = "cubic-bezier(.65,0,.25,1)";   // gentle start and finish for players moving between court and bench
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function snap() {
-  const m = new Map();
-  document.querySelectorAll("#view [data-p]").forEach((e) => { const r = e.getBoundingClientRect(); m.set(e.dataset.p, { x: r.left, y: r.top + scrollY }); });
-  return m;
+  const court = document.querySelector("#view .court");
+  const cr = court ? court.getBoundingClientRect() : null;
+  const slots = court ? [...court.querySelectorAll(".pname")].map((e) => {
+    const r = e.getBoundingClientRect(), node = e.cloneNode(true); node.removeAttribute("data-p");
+    return { p: e.dataset.p, node, left: r.left - cr.left - court.clientLeft, top: r.top - cr.top - court.clientTop, w: r.width, h: r.height };
+  }) : [];
+  const chips = new Set([...document.querySelectorAll("#view .chip[data-p]")].map((e) => e.dataset.p));
+  return { slots, chips };
 }
+/* A new game changes names in place. A name that stays in its spot does not move at all.
+   Where the name changes, the old one lifts away and fades while the new one rises in, with a
+   touch of blur so the two read as one change. Short stagger, and nothing waits on it. */
 function flip(before) {
-  document.querySelectorAll("#view [data-p]").forEach((e) => {
-    const o = before.get(e.dataset.p), r = e.getBoundingClientRect();
-    if (!o) { if (!calm()) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: SWAP }); return; }
-    const dx = o.x - r.left, dy = o.y - (r.top + scrollY);
-    if (calm() || (!dx && !dy)) return;
-    e.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 800, easing: SWAP });
-  });
+  if (calm()) return;
+  const court = document.querySelector("#view .court");
+  const rise = (e, i) => e.animate([{ opacity: 0, transform: "translateY(10px)", filter: "blur(3px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
+    { duration: 340, delay: 70 + 35 * i, easing: EASE, fill: "backwards" });
+  let k = 0;
+  if (court) {
+    const wrap = h("div", { class: "team ghostwrap" });
+    court.querySelectorAll(".pname").forEach((e, i) => {
+      const o = before.slots[i];
+      if (o && o.p === e.dataset.p) return;
+      rise(e, k++);
+      if (!o) return;
+      const g = o.node;
+      g.style.cssText += ";top:" + o.top + "px;left:" + o.left + "px;width:" + o.w + "px;height:" + o.h + "px;bottom:auto;right:auto;margin:0;pointer-events:none";
+      wrap.append(g);
+      g.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateY(-10px)", filter: "blur(3px)" }], { duration: 180, easing: EASE, fill: "forwards" });
+    });
+    if (wrap.childNodes.length) { court.append(wrap); setTimeout(() => wrap.remove(), 260); }
+  }
+  document.querySelectorAll("#view .chip[data-p]").forEach((e) => { if (!before.chips.has(e.dataset.p)) rise(e, k++); });
 }
 
 /* Segmented control with a green box that slides to the chosen option. It remembers
@@ -440,7 +464,7 @@ function placePill() {
   pill.classList.toggle("init", first || calm());
   pill.style.top = on.offsetTop + "px"; pill.style.height = on.offsetHeight + "px";
   pill.style.width = on.offsetWidth + "px"; pill.style.transform = "translateX(" + on.offsetLeft + "px)";
-  pill.style.opacity = on.classList.contains("mid") ? "0" : "1";   // the round button shows its own selected state
+  pill.classList.toggle("bump", on.classList.contains("mid"));
 }
 window.addEventListener("resize", () => { const p = document.getElementById("pill"); if (p) p.classList.add("init"); placePill(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const p = document.getElementById("pill"); if (p) p.classList.add("init"); placePill(); });
@@ -604,7 +628,7 @@ function playersView() {
       if (live) list.append(h("div", { class: "prow" }, h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act));
       else list.append(h("div", { class: "prow edit" }, act[0], h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act[2], act[1]));
     });
-    if (live && st.roster.length < MAXP) list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: walkIn }, ic("plus"), "Add walk-in player"));
+    if (live && st.roster.length < MAXP) list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: savedSheet }, ic("userplus"), "Saved players and walk-ins"));
     wrap.append(list);
   }
   if (!live) {
@@ -1073,6 +1097,7 @@ function savedSheet() {
       rememberName(nm);
       tick(have || nm, true);
       draw();
+      const ni = body.querySelector("input[type=text]"); if (ni) ni.focus();
     };
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
     body.replaceChildren(
