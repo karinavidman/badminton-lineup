@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Badminton lineup</title>
+<title>Badminton Lineup</title>
 <style>
   @font-face { font-family: "Geist"; font-style: normal; font-weight: 400 600; font-display: swap; src: url(geist.woff2) format("woff2"); }
   :root {
@@ -153,6 +153,9 @@
   .prow.edit { grid-template-columns: 24px 1fr; }
   .prow.edit .pact { grid-column: 2; justify-content: space-between; }
   .prow.edit .pact .grp { display: flex; }
+  .grip { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+  .prow.edit { transition: transform 150ms var(--ease); }
+  .prow.dragging { position: relative; z-index: 3; transition: none; background: var(--card); box-shadow: 0 4px 16px rgba(0,0,0,.18); border-radius: var(--r-ctl); }
   .pnum { color: var(--ink3); text-align: center; font-size: 14px; }
   input[type=text], input[type=number] { font: inherit; font-size: 16px; padding: 0 12px; min-height: 44px; border: 1px solid var(--line2);
     border-radius: var(--r-ctl); background: var(--bg); color: var(--ink); width: 100%; }
@@ -188,6 +191,7 @@
   .past { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
   .past:last-child { border-bottom: 0; }
   body.start nav, body.start #savedBtn { display: none; }
+  @media (max-width: 359px) { .hbtn { font-size: 0; gap: 0; padding: 0 12px; } }
   body.start main { padding-bottom: 24px; }
   .wrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
   .wrow .win-line { margin: 0; }
@@ -242,7 +246,7 @@
 </head>
 <body>
 <header>
-  <div class="in"><div id="htitle"><h1>Badminton lineup</h1><div class="sub" id="hsub"></div></div><div class="hbtns"><button class="hbtn" id="savedBtn" aria-label="Saved players" title="Saved players"></button><button class="hbtn" id="setBtn" aria-label="Settings" title="Settings"></button></div></div>
+  <div class="in"><div id="htitle"><h1>Badminton Lineup</h1><div class="sub" id="hsub"></div></div><div class="hbtns"><button class="hbtn" id="savedBtn" aria-label="Saved players" title="Saved players"></button><button class="hbtn" id="setBtn" aria-label="Settings" title="Settings"></button></div></div>
 </header>
 <main id="view"></main>
 <nav>
@@ -260,7 +264,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v14"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v15"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -337,6 +341,7 @@ const ICONS = {
   pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
+  grip: '<circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/>',
   up: '<path d="m18 15-6-6-6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
@@ -385,7 +390,8 @@ function flip(before) {
   });
 }
 
-let PICK = false;   // start flow: false = landing ("Start now"), true = choosing players
+let PICK = 0;   // start flow: 0 = landing ("Start Now"), 1 = choosing players, 2 = playing order
+let REFOCUS = false;
 function render() {
   if (!st.session) st.tab = "players";   // before a session there is only the start page
   document.body.classList.toggle("start", !st.session);
@@ -400,10 +406,11 @@ function render() {
   if (tabChanged && !calm() && v.firstChild) v.firstChild.classList.add("fadein");
   if (ENTER) { ENTER = false; const c = v.querySelector(".court"); if (c && !calm()) c.classList.add("enter"); }
   softUpdate();
+  if (REFOCUS) { REFOCUS = false; const ni = document.getElementById("newName"); if (ni) ni.focus(); }
   const p = planned();
   document.getElementById("hsub").textContent = st.session
     ? "Game " + games().length + (p ? " of about " + p : "") + ", " + S().present.length + " here"
-    : PICK ? "Pick who is coming" : "";
+    : PICK ? (PICK === 2 ? "Set the playing order" : "Pick who is coming") : "";
 }
 
 function courtView() {
@@ -475,13 +482,14 @@ const needsBackup = () => st.history.length > 0 && (!st.lastBackup || st.lastBac
 function startCard() {
   const names = st.saved.slice().sort((x, y) => x.localeCompare(y, undefined, { sensitivity: "base" }));
   const full = rosterCount() >= MAXP;
-  const input = h("input", { type: "text", placeholder: "New player name", maxlength: 20, enterkeyhint: "done" });
+  const input = h("input", { id: "newName", type: "text", placeholder: "New player name", maxlength: 20, enterkeyhint: "done", autocapitalize: "words" });
   const add = () => {
     const nm = input.value.trim();
     if (!nm) { input.focus(); return; }
     const have = st.saved.find((x) => lc(x) === lc(nm));
     rememberName(nm);
-    if (!rosterAdd(have || nm)) input.style.borderColor = "var(--neg)";
+    REFOCUS = true;
+    if (!rosterAdd(have || nm)) { REFOCUS = false; input.style.borderColor = "var(--neg)"; }
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
   const card = h("div", { class: "card" }, h("h2", {}, "Who is coming today?"),
@@ -497,7 +505,10 @@ function startCard() {
   });
   card.append(h("div", { class: "row2", style: "margin-top:12px;grid-template-columns:1fr auto" }, input, h("button", { class: "btn", onclick: add }, ic("plus"), "Add")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, rosterCount() + " ticked" + (full ? " (the most is " + MAXP + ")" : "")));
-  card.append(h("button", { class: "btn block", style: "margin-top:12px", onclick: () => { PICK = false; render(); } }, "Back"));
+  const ok = rosterCount() >= 4;
+  card.append(h("button", { class: "btn primary", style: "margin-top:12px", disabled: !ok, onclick: () => { PICK = 2; render(); window.scrollTo(0, 0); } },
+    ok ? "Next" : "Tick at least 4 players"));
+  card.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: () => { PICK = 0; render(); } }, "Back"));
   return card;
 }
 
@@ -506,25 +517,30 @@ function playersView() {
   const live = !!st.session;
   const s = live ? S() : null;
   if (!live && !PICK) {
-    return h("div", { class: "landing-box" }, h("h1", {}, "Badminton lineup"), h("p", { class: "sub" }, dayLong(Date.now())),
-      h("button", { class: "btn primary pill", onclick: () => { PICK = true; render(); window.scrollTo(0, 0); } }, "Start now"));
+    return h("div", { class: "landing-box" }, h("h1", {}, "Badminton Lineup"), h("p", { class: "sub" }, dayLong(Date.now())),
+      h("button", { class: "btn primary pill", onclick: () => { PICK = 1; render(); window.scrollTo(0, 0); } }, "Start Now"));
   }
-  if (!live) wrap.append(startCard());
+  if (!live && PICK === 1) return startCard();
   if (live || st.roster.length) {
     const list = h("div", { class: "card" },
       h("h2", {}, live ? "Players" : "Playing order"),
       h("p", { class: "small muted", style: "margin-top:-4px" }, live
         ? "Switch a player on when they arrive and off when they leave. Order is locked during a session."
-        : "Top of the list has the most priority: they start first and get any extra game. Switch off anyone who has not arrived yet."));
+        : "Drag the handle to reorder. The top has the most priority: they start first and get any extra game. Switch off anyone who is coming but has not arrived yet."));
     st.roster.forEach((r, i) => {
       let act;
       if (!live) {
         act = h("div", { class: "pact" },
           sw(r.here, () => { r.here = !r.here; save(); render(); }),
           h("div", { class: "grp" },
-            h("button", { class: "icon", disabled: i === 0, title: "Move up", "aria-label": "Move up", onclick: () => move(i, -1) }, ic("up")),
-            h("button", { class: "icon", disabled: i === st.roster.length - 1, title: "Move down", "aria-label": "Move down", onclick: () => move(i, 1) }, ic("down")),
-            h("button", { class: "icon", title: "Remove", "aria-label": "Remove", onclick: () => rosterDrop(r.name) }, ic("x"))));
+            h("button", { class: "icon", title: "Remove", "aria-label": "Remove " + r.name, onclick: () => rosterDrop(r.name) }, ic("x")),
+            h("button", { class: "icon grip", title: "Drag to reorder", "aria-label": "Reorder " + r.name + ". Drag, or use the up and down arrow keys",
+              onpointerdown: (e) => dragRow(e, i), onkeydown: (e) => {
+                const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+                if (!d || i + d < 0 || i + d >= st.roster.length) return;
+                e.preventDefault(); move(i, d);
+                const g = document.querySelectorAll(".grip")[i + d]; if (g) g.focus();
+              } }, ic("grip"))));
       } else {
         const stt = s.status[i];
         act = h("div", { class: "pact" }, sw(stt === "in", () => (stt === "in" ? doLeave(i) : doArrive(i))));
@@ -534,7 +550,10 @@ function playersView() {
     if (live && st.roster.length < MAXP) list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: walkIn }, ic("plus"), "Add walk-in player"));
     wrap.append(list);
   }
-  if (!live) wrap.append(h("button", { id: "startBtn", class: "btn primary", onclick: startSession }));
+  if (!live) {
+    wrap.append(h("button", { id: "startBtn", class: "btn primary", onclick: startSession }));
+    wrap.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: () => { PICK = 1; render(); window.scrollTo(0, 0); } }, "Back"));
+  }
 
   if (live) {
     wrap.append(h("button", { class: "btn danger block", onclick: () => confirmSheet(
@@ -606,7 +625,7 @@ function endSession() {
     st.history.push({ id: s.startedAt, date: new Date(s.startedAt).toISOString(), ended: Date.now(),
       names: st.roster.map((r, i) => r.name.trim() || "#" + (i + 1)), events: s.events });
   }
-  PICK = false; st.session = null; st.roster = []; st.tab = "players"; save(); render();
+  PICK = 0; st.session = null; st.roster = []; st.tab = "players"; save(); render();
 }
 
 async function backup() {
@@ -857,6 +876,30 @@ async function checkForUpdate() {
 }
 
 /* ---------- actions ---------- */
+/* Drag a row by its handle. Rows share one height, so the target slot is the
+   pointer offset divided by the row step. The roster is only reordered on release. */
+function dragRow(e, i) {
+  const rows = [...document.querySelectorAll(".prow.edit")];
+  if (rows.length < 2 || !rows[i]) return;
+  e.preventDefault();
+  const handle = e.currentTarget, el = rows[i], y0 = e.clientY;
+  const step = rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top;
+  let to = i;
+  try { handle.setPointerCapture(e.pointerId); } catch (_) { /* fine without */ }
+  el.classList.add("dragging");
+  const move_ = (ev) => {
+    const dy = Math.max(-i * step, Math.min((rows.length - 1 - i) * step, ev.clientY - y0));
+    el.style.transform = "translateY(" + dy + "px)";
+    to = Math.max(0, Math.min(rows.length - 1, Math.round(i + dy / step)));
+    rows.forEach((r, k) => { if (k !== i) r.style.transform = k > i && k <= to ? "translateY(" + -step + "px)" : k < i && k >= to ? "translateY(" + step + "px)" : ""; });
+  };
+  const end = () => {
+    handle.removeEventListener("pointermove", move_); handle.removeEventListener("pointerup", end); handle.removeEventListener("pointercancel", end);
+    if (to !== i) { const [r] = st.roster.splice(i, 1); st.roster.splice(to, 0, r); save(); }
+    render();
+  };
+  handle.addEventListener("pointermove", move_); handle.addEventListener("pointerup", end); handle.addEventListener("pointercancel", end);
+}
 function move(i, d) { const r = st.roster; [r[i], r[i + d]] = [r[i + d], r[i]]; save(); render(); }
 
 function startSession() {
@@ -866,7 +909,7 @@ function startSession() {
   const g = E.nextGame(n(), events, st.settings.mode, planned(), null, rat());
   events.push({ t: "game", a: g.a, b: g.b, ts: Date.now() });
   st.session = { events, undo: [], startedAt: Date.now() };
-  PICK = false; st.tab = "court"; ENTER = true; save(); render();
+  PICK = 0; st.tab = "court"; ENTER = true; save(); render();
 }
 
 function undo() {
