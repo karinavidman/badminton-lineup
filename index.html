@@ -47,6 +47,12 @@
   header .in > div { min-width: 0; }
   .hbtn { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--line2); border-radius: var(--r-ctl);
     background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; transition: background-color 150ms var(--ease); }
+  .hbtns { display: flex; gap: 8px; margin-left: auto; }
+  body.landing #htitle { visibility: hidden; }
+  .landing-box { min-height: calc(100dvh - 160px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; }
+  .landing-box h1 { font-size: 32px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  .landing-box .sub { margin: -16px 0 0; color: var(--ink3); font-size: 16px; }
+  .landing-box .btn.pill { border-radius: 999px; padding: 0 40px; min-height: 56px; font-size: 18px; width: auto; margin: 0; }
   .hbtn:active { background: var(--raised); }
   .hbtn svg.i { color: var(--accent); }
   header h1 { font-size: 16px; margin: 0; font-weight: 600; }
@@ -236,7 +242,7 @@
 </head>
 <body>
 <header>
-  <div class="in"><div><h1>Badminton lineup</h1><div class="sub" id="hsub"></div></div><button class="hbtn" id="savedBtn" aria-label="Saved players" title="Saved players"></button></div>
+  <div class="in"><div id="htitle"><h1>Badminton lineup</h1><div class="sub" id="hsub"></div></div><div class="hbtns"><button class="hbtn" id="savedBtn" aria-label="Saved players" title="Saved players"></button><button class="hbtn" id="setBtn" aria-label="Settings" title="Settings"></button></div></div>
 </header>
 <main id="view"></main>
 <nav>
@@ -254,12 +260,12 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v13"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v14"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
   roster: [],
-  settings: { mpg: 12, len: 120, mode: "off" },
+  settings: { len: 120, mode: "off" },
   session: null,           // { events: [], undo: [], startedAt }
   tab: "players",
 };
@@ -279,7 +285,20 @@ st.roster.forEach((r) => rememberName(r.name));
 
 const n = () => st.roster.length;
 const name = (p) => (st.roster[p] && st.roster[p].name.trim()) || "#" + (p + 1);
-const planned = () => { const g = Math.floor((+st.settings.len || 0) / (+st.settings.mpg || 1)); return g > 0 ? g : null; };
+/* Minutes per game is not asked: it is the typical (median) gap between one
+   game starting and the next, taken from the times games were started, across
+   recent sessions. 12 until there are enough games to judge. */
+function mpg() {
+  const gaps = [];
+  const add = (events) => { const t = events.filter((e) => e.t === "game" && e.ts).map((e) => e.ts); for (let i = 1; i < t.length; i++) gaps.push((t[i] - t[i - 1]) / 60000); };
+  st.history.slice(-6).forEach((x) => add(x.events));
+  if (st.session) add(ev());
+  const ok = gaps.filter((g) => g >= 3 && g <= 40).sort((a, b) => a - b);
+  if (ok.length < 3) return 12;
+  const m = ok.length >> 1;
+  return ok.length % 2 ? ok[m] : (ok[m - 1] + ok[m]) / 2;
+}
+const planned = () => { const g = Math.floor((+st.settings.len || 0) / mpg()); return g > 0 ? g : null; };
 const ev = () => (st.session ? st.session.events : []);
 const S = () => E.replay(n(), ev(), st.settings.mode);
 const games = () => ev().filter((e) => e.t === "game");
@@ -310,6 +329,7 @@ const ICONS = {
   games: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   players: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   stats: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
   userplus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
@@ -365,9 +385,11 @@ function flip(before) {
   });
 }
 
+let PICK = false;   // start flow: false = landing ("Start now"), true = choosing players
 function render() {
   if (!st.session) st.tab = "players";   // before a session there is only the start page
   document.body.classList.toggle("start", !st.session);
+  document.body.classList.toggle("landing", !st.session && !PICK);
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === st.tab));
   const v = document.getElementById("view");
   const before = FLIP && st.tab === "court" && lastTab === "court" ? snap() : null;
@@ -381,7 +403,7 @@ function render() {
   const p = planned();
   document.getElementById("hsub").textContent = st.session
     ? "Game " + games().length + (p ? " of about " + p : "") + ", " + S().present.length + " here"
-    : "Pick who is coming";
+    : PICK ? "Pick who is coming" : "";
 }
 
 function courtView() {
@@ -401,7 +423,7 @@ function courtView() {
     stopHint = (h("p", { class: "hint ok" }, ic("check"), "Good place to finish after this game"));
   } else {
     const f = E.forecastGoodStop(n(), ev(), st.settings.mode, planned(), 40, rat());
-    if (f) stopHint = (h("p", { class: "hint" }, "Next good stop: game " + f + ", about " + mins((f - games().length) * st.settings.mpg) + " away"));
+    if (f) stopHint = (h("p", { class: "hint" }, "Next good stop: game " + f + ", about " + mins((f - games().length) * mpg()) + " away"));
   }
   if (cur) {
     const r = resting(cur, s);
@@ -462,7 +484,7 @@ function startCard() {
     if (!rosterAdd(have || nm)) input.style.borderColor = "var(--neg)";
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
-  const card = h("div", { class: "card" }, h("h2", {}, "Start a session"),
+  const card = h("div", { class: "card" }, h("h2", {}, "Who is coming today?"),
     h("p", { class: "small muted", style: "margin-top:-4px" }, dayLong(Date.now()) + ". Tick everyone coming today. The first one ticked gets priority."));
   if (needsBackup()) card.append(h("div", { class: "nudge" }, h("span", {}, "You have not backed up since your last session."), h("button", { class: "btn", onclick: backup }, ic("download"), "Back up")));
   if (!names.length) card.append(h("p", { class: "muted" }, "No saved players yet. Add a name below."));
@@ -475,6 +497,7 @@ function startCard() {
   });
   card.append(h("div", { class: "row2", style: "margin-top:12px;grid-template-columns:1fr auto" }, input, h("button", { class: "btn", onclick: add }, ic("plus"), "Add")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, rosterCount() + " ticked" + (full ? " (the most is " + MAXP + ")" : "")));
+  card.append(h("button", { class: "btn block", style: "margin-top:12px", onclick: () => { PICK = false; render(); } }, "Back"));
   return card;
 }
 
@@ -482,6 +505,10 @@ function playersView() {
   const wrap = h("div", {});
   const live = !!st.session;
   const s = live ? S() : null;
+  if (!live && !PICK) {
+    return h("div", { class: "landing-box" }, h("h1", {}, "Badminton lineup"), h("p", { class: "sub" }, dayLong(Date.now())),
+      h("button", { class: "btn primary pill", onclick: () => { PICK = true; render(); window.scrollTo(0, 0); } }, "Start now"));
+  }
   if (!live) wrap.append(startCard());
   if (live || st.roster.length) {
     const list = h("div", { class: "card" },
@@ -509,18 +536,29 @@ function playersView() {
   }
   if (!live) wrap.append(h("button", { id: "startBtn", class: "btn primary", onclick: startSession }));
 
-  const set = st.settings;
-  wrap.append(h("div", { class: "card" }, h("h2", {}, "Settings"),
-    h("label", { class: "field" }, h("span", {}, "Minutes per game"),
-      h("input", { type: "number", min: 3, max: 60, value: set.mpg, inputmode: "numeric", onchange: (e) => { set.mpg = Math.max(3, +e.target.value || 12); save(); render(); } })),
+  if (live) {
+    wrap.append(h("button", { class: "btn danger block", onclick: () => confirmSheet(
+      "End this session?", "The games and winners are saved to your history under today's date. The roster clears, so you can pick the next players. Export first if you want a CSV.",
+      "End session", endSession) }, "End session"));
+  }
+  return wrap;
+}
+
+/* Settings live in a sheet behind the top right button. It redraws itself on
+   every change, because the page underneath does not own its controls. */
+let SETDRAW = null;
+function settingsSheet() {
+  const set = st.settings, body = h("div", {});
+  const draw = () => body.replaceChildren(
+    h("h2", {}, "Settings"),
     h("label", { class: "field" }, h("span", {}, "Session length (minutes)"),
-      h("input", { type: "number", min: 0, max: 600, value: set.len, inputmode: "numeric", onchange: (e) => { set.len = Math.max(0, +e.target.value || 0); save(); render(); } })),
-    h("p", { class: "small muted", style: "margin:-4px 0 16px" }, planned()
-      ? "About " + planned() + " games. In the last few, any extra game goes to the top of the roster."
-      : "No end time set: extra games go to the top of the roster only when tied."),
+      h("input", { type: "number", min: 0, max: 600, value: set.len, inputmode: "numeric", onchange: (e) => { set.len = Math.max(0, +e.target.value || 0); save(); render(); draw(); } })),
+    h("p", { class: "small muted", style: "margin:-4px 0 16px" }, (planned()
+      ? "About " + planned() + " games at " + Math.round(mpg()) + " minutes each. In the last few, any extra game goes to the top of the roster."
+      : "No end time set: extra games go to the top of the roster only when tied.") + " Game length is worked out from when you tap Won."),
     h("p", { class: "label" }, "Late arrival catch-up"),
     h("div", { class: "seg" }, ["off", "partial", "full"].map((m) =>
-      h("button", { class: set.mode === m ? "on" : "", onclick: () => { set.mode = m; save(); render(); } }, m[0].toUpperCase() + m.slice(1)))),
+      h("button", { class: set.mode === m ? "on" : "", onclick: () => { set.mode = m; save(); render(); draw(); } }, m[0].toUpperCase() + m.slice(1)))),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, {
       off: "Off: a late player joins the very next game, then gets a fair share from when they arrived.",
       partial: "Partial: a late player also gets a small head start (about 4 games of catch-up at most). Works best with 6+ players here.",
@@ -529,7 +567,7 @@ function playersView() {
     h("p", { class: "label", style: "margin-top:24px" }, "Team balance"),
     h("div", { class: "pact", style: "justify-content:space-between" }, h("span", { class: "small muted", style: "flex:1" },
       "Uses past winners to avoid always putting the strongest players on one side. Fair games and partner coverage still come first."),
-      sw(st.settings.balance !== false, () => { st.settings.balance = st.settings.balance === false; save(); render(); }, "On", "Off")),
+      sw(set.balance !== false, () => { set.balance = set.balance === false; save(); render(); draw(); }, "On", "Off")),
     h("p", { class: "label", style: "margin-top:24px" }, "Backup"),
     h("div", { class: "row2" },
       h("button", { class: "btn", onclick: backup }, ic("download"), "Back up"),
@@ -540,14 +578,10 @@ function playersView() {
     h("div", { class: "row2", style: "align-items:center" },
       h("span", { class: "small muted" }, "Version " + APP_VERSION),
       h("button", { class: "btn", onclick: checkForUpdate }, ic("refresh"), "Check for update")),
-    h("p", { class: "small muted", style: "margin:8px 0 0" }, "Loads the newest version. Your players and session are kept.")));
-
-  if (live) {
-    wrap.append(h("button", { class: "btn danger block", onclick: () => confirmSheet(
-      "End this session?", "The games and winners are saved to your history under today's date. The roster clears, so you can pick the next players. Export first if you want a CSV.",
-      "End session", endSession) }, "End session"));
-  }
-  return wrap;
+    h("p", { class: "small muted", style: "margin:8px 0 0" }, "Loads the newest version. Your players and session are kept."),
+    h("button", { class: "btn primary block", style: "margin-top:16px", onclick: closeSheet }, "Done"));
+  draw(); SETDRAW = () => { if (body.isConnected) draw(); };
+  openSheet(body);
 }
 
 /* Fix a past game's winner (or clear it). Goes through commit, so Undo works. */
@@ -572,7 +606,7 @@ function endSession() {
     st.history.push({ id: s.startedAt, date: new Date(s.startedAt).toISOString(), ended: Date.now(),
       names: st.roster.map((r, i) => r.name.trim() || "#" + (i + 1)), events: s.events });
   }
-  st.session = null; st.roster = []; st.tab = "players"; save(); render();
+  PICK = false; st.session = null; st.roster = []; st.tab = "players"; save(); render();
 }
 
 async function backup() {
@@ -581,12 +615,12 @@ async function backup() {
   const fname = "lineup-backup-" + new Date().toISOString().slice(0, 10) + ".json";
   const file = new File([text], fname, { type: "application/json" });
   try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Badminton lineup backup" }); render(); return; }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Badminton lineup backup" }); render(); if (SETDRAW) SETDRAW(); return; }
   } catch (e) { if (e && e.name === "AbortError") return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(file); a.download = fname; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  render();
+  render(); if (SETDRAW) SETDRAW();
 }
 
 function restorePick() {
@@ -832,7 +866,7 @@ function startSession() {
   const g = E.nextGame(n(), events, st.settings.mode, planned(), null, rat());
   events.push({ t: "game", a: g.a, b: g.b, ts: Date.now() });
   st.session = { events, undo: [], startedAt: Date.now() };
-  st.tab = "court"; ENTER = true; save(); render();
+  PICK = false; st.tab = "court"; ENTER = true; save(); render();
 }
 
 function undo() {
@@ -1076,7 +1110,8 @@ async function shareSummary() {
 /* ---------- boot ---------- */
 const TABS = { court: "Court", games: "Games", results: "Results", players: "Players", stats: "Stats" };
 document.querySelectorAll("nav button").forEach((b) => { b.append(ic(b.dataset.tab), TABS[b.dataset.tab]); });
-{ const sb = document.getElementById("savedBtn"); sb.append(ic("userplus"), "Saved"); sb.addEventListener("click", savedSheet); }
+{ const sb = document.getElementById("savedBtn"); sb.append(ic("userplus"), "Saved"); sb.addEventListener("click", savedSheet);
+  const gb = document.getElementById("setBtn"); gb.append(ic("gear"), "Settings"); gb.addEventListener("click", settingsSheet); }
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => { st.tab = b.dataset.tab; save(); render(); }));
 render();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");

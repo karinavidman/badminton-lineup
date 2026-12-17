@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION (and APP_VERSION in index.html) on every update.
-const VERSION = "lineup-v13";
+const VERSION = "lineup-v14";
 const FILES = ["./", "index.html", "engine.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "geist.woff2"];
 
 self.addEventListener("install", (e) => {
