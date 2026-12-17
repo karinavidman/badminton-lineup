@@ -175,6 +175,12 @@
   .srow label span { overflow-wrap: anywhere; }
   .srow input[type=checkbox] { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }
   .srow.locked label { color: var(--ink3); }
+  .pnm { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; min-height: 24px; display: flex; align-items: center; }
+  .srow .pri { width: 32px; text-align: right; font-size: 14px; color: var(--ink3); padding-right: 4px; }
+  .nudge { display: flex; align-items: center; gap: 12px; justify-content: space-between; background: var(--accent-soft); border-radius: 12px; padding: 8px 8px 8px 16px; margin-bottom: 12px; font-size: 14px; }
+  .nudge .btn { min-height: 40px; flex: none; }
+  .past { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .past:last-child { border-bottom: 0; }
   .status { font-size: 14px; color: var(--ink3); }
   .status.in { color: var(--accent); }
   .status.left { color: var(--neg); }
@@ -243,11 +249,11 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v10"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v11"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
-  roster: [{ name: "", here: true }, { name: "", here: true }, { name: "", here: true }, { name: "", here: true }],
+  roster: [],
   settings: { mpg: 12, len: 120, mode: "off" },
   session: null,           // { events: [], undo: [], startedAt }
   tab: "players",
@@ -262,6 +268,8 @@ function rememberName(nm) {
   if (nm && !st.saved.some((x) => lc(x) === lc(nm))) { st.saved.push(nm); save(); }
 }
 if (!Array.isArray(st.saved)) st.saved = [];
+if (!Array.isArray(st.history)) st.history = [];   // finished sessions, kept by name
+if (!st.session) st.roster = st.roster.filter((r) => r.name && r.name.trim());
 st.roster.forEach((r) => rememberName(r.name));
 
 const n = () => st.roster.length;
@@ -366,14 +374,14 @@ function render() {
   const p = planned();
   document.getElementById("hsub").textContent = st.session
     ? "Game " + games().length + (p ? " of about " + p : "") + ", " + S().present.length + " here"
-    : "Set up players";
+    : "Pick who is coming";
 }
 
 function courtView() {
   if (!st.session) {
     return h("div", { class: "card empty" }, h("h2", {}, "No session yet"),
-      h("p", { class: "muted" }, "Add your players in priority order, mark who is here, then start"),
-      h("button", { class: "btn primary", onclick: () => { st.tab = "players"; render(); } }, "Set up players"));
+      h("p", { class: "muted" }, "Pick who is coming today, then tap Start matchups"),
+      h("button", { class: "btn primary", onclick: () => { st.tab = "players"; render(); } }, "Choose players"));
   }
   const s = S(), cur = current(), wrap = h("div", {});
   const sAfter = s; // the current game is already in the event list
@@ -428,43 +436,71 @@ function finishGame(w) {
 const pairName = (pr) => name(pr[0]) + " & " + name(pr[1]);
 const winnerOf = (g) => (g.w === "a" ? g.a : g.w === "b" ? g.b : null);
 
+const dayLong = (d) => new Date(d).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+const dayShort = (d) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const lastEnded = () => st.history.reduce((m, x) => Math.max(m, x.ended || 0), 0);
+const needsBackup = () => st.history.length > 0 && (!st.lastBackup || st.lastBackup < lastEnded());
+
+/* The start page: every saved player, tick who is coming. Tick order is the
+   priority order for the night. */
+function startCard() {
+  const names = st.saved.slice().sort((x, y) => x.localeCompare(y, undefined, { sensitivity: "base" }));
+  const full = rosterCount() >= MAXP;
+  const input = h("input", { type: "text", placeholder: "New player name", maxlength: 20, enterkeyhint: "done" });
+  const add = () => {
+    const nm = input.value.trim();
+    if (!nm) { input.focus(); return; }
+    const have = st.saved.find((x) => lc(x) === lc(nm));
+    rememberName(nm);
+    if (!rosterAdd(have || nm)) input.style.borderColor = "var(--neg)";
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
+  const card = h("div", { class: "card" }, h("h2", {}, "Start a session"),
+    h("p", { class: "small muted", style: "margin-top:-4px" }, dayLong(Date.now()) + ". Tick everyone coming today. The first one ticked gets priority."));
+  if (needsBackup()) card.append(h("div", { class: "nudge" }, h("span", {}, "You have not backed up since your last session."), h("button", { class: "btn", onclick: backup }, ic("download"), "Back up")));
+  if (!names.length) card.append(h("p", { class: "muted" }, "No saved players yet. Add a name below."));
+  names.forEach((nm) => {
+    const i = rosterIdx(nm), on = i >= 0;
+    const cb = h("input", { type: "checkbox", checked: on, disabled: !on && full, onchange: (e) => (e.target.checked ? rosterAdd(nm) : rosterDrop(nm)) });
+    card.append(h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)),
+      on ? h("span", { class: "pri" }, "#" + (i + 1))
+        : h("button", { class: "icon", title: "Forget " + nm, "aria-label": "Forget " + nm, onclick: () => { st.saved = st.saved.filter((x) => x !== nm); save(); render(); } }, ic("x"))));
+  });
+  card.append(h("div", { class: "row2", style: "margin-top:12px;grid-template-columns:1fr auto" }, input, h("button", { class: "btn", onclick: add }, ic("plus"), "Add")),
+    h("p", { class: "small muted", style: "margin:8px 0 0" }, rosterCount() + " ticked" + (full ? " (the most is " + MAXP + ")" : "")));
+  return card;
+}
+
 function playersView() {
   const wrap = h("div", {});
   const live = !!st.session;
-  const names = st.roster.map((r) => r.name.trim().toLowerCase());
-  const dup = (i) => !!names[i] && names.filter((x) => x === names[i]).length > 1;
   const s = live ? S() : null;
-  const list = h("div", { class: "card" },
-    h("h2", {}, live ? "Players" : "Roster (priority order)"),
-    h("p", { class: "small muted", style: "margin-top:-4px" }, live
-      ? "Switch a player on when they arrive and off when they leave. Order is locked during a session."
-      : "#1 has the most priority: they start first and get any extra game when games can't split evenly."));
-  st.roster.forEach((r, i) => {
-    const input = h("input", { type: "text", value: r.name, placeholder: "Player " + (i + 1), maxlength: 20, class: dup(i) ? "dup" : "",
-      oninput: (e) => { r.name = e.target.value; save(); softUpdate(); }, onchange: () => rememberName(r.name) });
-    let act;
-    if (!live) {
-      act = h("div", { class: "pact" },
-        sw(r.here, () => { r.here = !r.here; save(); render(); }),
-        h("div", { class: "grp" },
-          h("button", { class: "icon", disabled: i === 0, title: "Move up", "aria-label": "Move up", onclick: () => move(i, -1) }, ic("up")),
-          h("button", { class: "icon", disabled: i === st.roster.length - 1, title: "Move down", "aria-label": "Move down", onclick: () => move(i, 1) }, ic("down")),
-          h("button", { class: "icon", title: "Remove", "aria-label": "Remove", onclick: () => { st.roster.splice(i, 1); save(); render(); } }, ic("x"))));
-    } else {
-      const stt = s.status[i];
-      act = h("div", { class: "pact" }, sw(stt === "in", () => (stt === "in" ? doLeave(i) : doArrive(i))));
-    }
-    list.append(h("div", { class: "prow" + (live ? "" : " edit") }, h("div", { class: "pnum" }, i + 1), input, act));
-  });
-  if (st.roster.length < MAXP) {
-    list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: () => {
-      if (live) { walkIn(); return; }
-      st.roster.push({ name: "", here: true }); save(); render();
-      const ins = document.querySelectorAll(".prow input"); ins[ins.length - 1].focus();
-    } }, ic("plus"), live ? "Add walk-in player" : "Add player"));
+  if (!live) wrap.append(startCard());
+  if (live || st.roster.length) {
+    const list = h("div", { class: "card" },
+      h("h2", {}, live ? "Players" : "Playing order"),
+      h("p", { class: "small muted", style: "margin-top:-4px" }, live
+        ? "Switch a player on when they arrive and off when they leave. Order is locked during a session."
+        : "Top of the list has the most priority: they start first and get any extra game. Switch off anyone who has not arrived yet."));
+    st.roster.forEach((r, i) => {
+      let act;
+      if (!live) {
+        act = h("div", { class: "pact" },
+          sw(r.here, () => { r.here = !r.here; save(); render(); }),
+          h("div", { class: "grp" },
+            h("button", { class: "icon", disabled: i === 0, title: "Move up", "aria-label": "Move up", onclick: () => move(i, -1) }, ic("up")),
+            h("button", { class: "icon", disabled: i === st.roster.length - 1, title: "Move down", "aria-label": "Move down", onclick: () => move(i, 1) }, ic("down")),
+            h("button", { class: "icon", title: "Remove", "aria-label": "Remove", onclick: () => rosterDrop(r.name) }, ic("x"))));
+      } else {
+        const stt = s.status[i];
+        act = h("div", { class: "pact" }, sw(stt === "in", () => (stt === "in" ? doLeave(i) : doArrive(i))));
+      }
+      list.append(h("div", { class: "prow" + (live ? "" : " edit") }, h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act));
+    });
+    if (live && st.roster.length < MAXP) list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: walkIn }, ic("plus"), "Add walk-in player"));
+    wrap.append(list);
   }
-  list.append(h("p", { id: "dupwarn", class: "small", style: "color:var(--neg)", hidden: !names.some((x, i) => dup(i)) }, "Two players have the same name. Make each name different."));
-  wrap.append(list);
+  if (!live) wrap.append(h("button", { id: "startBtn", class: "btn primary", onclick: startSession }));
 
   const set = st.settings;
   wrap.append(h("div", { class: "card" }, h("h2", {}, "Settings"),
@@ -483,20 +519,68 @@ function playersView() {
       partial: "Partial: a late player also gets a small head start (about 4 games of catch-up at most). Works best with 6+ players here.",
       full: "Full: a late player plays until level with everyone. With few players this can mean many games in a row.",
     }[set.mode]),
+    h("p", { class: "label", style: "margin-top:24px" }, "Backup"),
+    h("div", { class: "row2" },
+      h("button", { class: "btn", onclick: backup }, ic("download"), "Back up"),
+      h("button", { class: "btn", onclick: restorePick }, ic("refresh"), "Restore")),
+    h("p", { class: "small muted", style: "margin:8px 0 0" }, (st.lastBackup ? "Last backup: " + dayShort(st.lastBackup) + ". " : "Not backed up yet. ")
+      + "Saves players, sessions and results in one file. Keep it in Drive or send it to yourself."),
     h("p", { class: "label", style: "margin-top:24px" }, "App"),
     h("div", { class: "row2", style: "align-items:center" },
       h("span", { class: "small muted" }, "Version " + APP_VERSION),
       h("button", { class: "btn", onclick: checkForUpdate }, ic("refresh"), "Check for update")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, "Loads the newest version. Your players and session are kept.")));
 
-  if (!live) {
-    wrap.append(h("button", { id: "startBtn", class: "btn primary", onclick: startSession }));
-  } else {
+  if (live) {
     wrap.append(h("button", { class: "btn danger block", onclick: () => confirmSheet(
-      "End this session?", "Games and history will be cleared. The roster stays. Export first if you want a record.",
-      "End session", () => { st.session = null; st.roster.forEach((r) => (r.here = true)); save(); render(); }) }, "End session"));
+      "End this session?", "The games and winners are saved to your history under today's date. The roster clears, so you can pick the next players. Export first if you want a CSV.",
+      "End session", endSession) }, "End session"));
   }
   return wrap;
+}
+
+/* ---------- history, backup, restore ---------- */
+function endSession() {
+  const s = st.session;
+  if (games().length) {
+    st.history.push({ id: s.startedAt, date: new Date(s.startedAt).toISOString(), ended: Date.now(),
+      names: st.roster.map((r, i) => r.name.trim() || "#" + (i + 1)), events: s.events });
+  }
+  st.session = null; st.roster = []; st.tab = "players"; save(); render();
+}
+
+async function backup() {
+  st.lastBackup = Date.now(); save();
+  const text = JSON.stringify({ app: "badminton-lineup", format: 1, saved: new Date().toISOString(), data: st });
+  const fname = "lineup-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+  const file = new File([text], fname, { type: "application/json" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Badminton lineup backup" }); render(); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file); a.download = fname; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  render();
+}
+
+function restorePick() {
+  const inp = h("input", { type: "file", accept: "application/json,.json" });
+  inp.addEventListener("change", async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    let d;
+    try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
+    const x = d && d.app === "badminton-lineup" && d.data;
+    if (!x || !Array.isArray(x.roster) || !x.roster.every((r) => r && typeof r.name === "string") || !x.settings || typeof x.settings !== "object"
+      || (x.saved && !Array.isArray(x.saved)) || (x.history && !(Array.isArray(x.history) && x.history.every((e) => e && Array.isArray(e.events) && Array.isArray(e.names))))) {
+      openSheet(h("div", {}, h("h2", {}, "That file can't be restored"), h("p", { class: "muted" }, "Choose a backup file made by this app."),
+        h("button", { class: "btn block", onclick: closeSheet }, "OK")));
+      return;
+    }
+    const nh = (x.history || []).length, ns = (x.saved || []).length;
+    confirmSheet("Replace everything with this backup?", "From " + dayLong(d.saved) + ". It has " + ns + " saved players and " + nh + " past sessions. What is on this phone now will be replaced.",
+      "Restore", () => { localStorage.setItem(KEY, JSON.stringify(x)); location.reload(); });
+  });
+  inp.click();
 }
 
 /* All games: played, now, and the coming games worked out from the current
@@ -561,21 +645,40 @@ function rankRows(map) {
   rows.forEach((r, i) => { if (!prev || prev.won !== r.won || prev.pct !== r.pct) rank = i + 1; r.rank = rank; prev = r; });
   return rows;
 }
+/* Decided games as names, so results can span sessions. Roster order changes
+   from night to night, so history is keyed by name, never by roster number. */
+function decidedGames(scope) {
+  const out = [];
+  const add = (events, label, tag) => {
+    let gn = 0;
+    events.forEach((e) => { if (e.t !== "game") return; gn++;
+      if (e.w === "a" || e.w === "b") out.push({ a: e.a.map(label), b: e.b.map(label), w: e.w, tag: tag(gn) }); });
+  };
+  if (scope === "all") st.history.forEach((x) => add(x.events, (p) => x.names[p] || "#" + (p + 1), (g) => dayShort(x.date) + " G" + g));
+  if (st.session) add(ev(), (p) => name(p), (g) => (scope === "all" ? dayShort(st.session.startedAt) + " G" + g : "" + g));
+  return out;
+}
+
 function resultsView() {
-  if (!st.session) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Results appear once a session starts"));
-  const decided = games().filter((g) => winnerOf(g));
-  if (!decided.length) return h("div", { class: "card empty" }, h("h2", {}, "No winners yet"),
-    h("p", { class: "muted" }, "On the Court tab, tap Won beside the side that won. Rankings appear here"));
+  const hasAll = st.history.length > 0;
+  const scope = st.session ? (hasAll ? (st.rscope || "today") : "today") : "all";
+  if (!st.session && !hasAll) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Results appear once a session starts"));
+  const wrap = h("div", {});
+  if (st.session && hasAll) wrap.append(h("div", { class: "seg", style: "grid-template-columns:1fr 1fr;margin-bottom:12px" },
+    [["today", "Today"], ["all", "All time"]].map(([k, l]) => h("button", { class: scope === k ? "on" : "", onclick: () => { st.rscope = k; save(); render(); } }, l))));
+  const decided = decidedGames(scope);
+  if (!decided.length) { wrap.append(h("div", { class: "card empty" }, h("h2", {}, "No winners yet"),
+    h("p", { class: "muted" }, "On the Court tab, tap Won beside the side that won. Rankings appear here"))); return wrap; }
   const players = new Map(), pairs = new Map();
-  const bump = (map, key, label, order, won) => {
-    const r = map.get(key) || { label, order, won: 0, played: 0 };
+  const bump = (map, key, label, won) => {
+    const r = map.get(key) || { label, order: map.size, won: 0, played: 0 };
     r.played++; if (won) r.won++; map.set(key, r);
   };
   decided.forEach((g) => ["a", "b"].forEach((side) => {
     const pr = g[side], won = g.w === side;
-    pr.forEach((q) => bump(players, q, name(q), q, won));
-    const srt = pr.slice().sort((x, y) => x - y);
-    bump(pairs, E.pk(pr[0], pr[1]), name(srt[0]) + " & " + name(srt[1]), srt[0] * 100 + srt[1], won);
+    pr.forEach((q) => bump(players, lc(q), q, won));
+    const srt = pr.slice().sort((x, y) => lc(x).localeCompare(lc(y)));
+    bump(pairs, srt.map(lc).join("|"), srt[0] + " & " + srt[1], won);
   }));
   const pl = rankRows(players), pa = rankRows(pairs);
   const table = (rows, head) => h("table", { class: "rank" },
@@ -584,19 +687,25 @@ function resultsView() {
       h("td", {}, r.won), h("td", {}, r.played), h("td", {}, Math.round(r.pct * 100) + "%"))));
   const top = (rows) => { const t = rows.filter((r) => r.rank === 1); return { names: t.map((r) => r.label).join("; "), won: t[0].won }; };
   const bp = top(pa), bq = top(pl);
-  const wrap = h("div", {});
   wrap.append(h("div", { class: "best" },
     h("div", { class: "card" }, ic("trophy"), h("div", {}, h("div", { class: "l" }, "Most wins as a pair"), h("div", { class: "v" }, bp.names + ", " + bp.won))),
     h("div", { class: "card" }, ic("trophy"), h("div", {}, h("div", { class: "l" }, "Most wins as a player"), h("div", { class: "v" }, bq.names + ", " + bq.won)))));
+  const total = scope === "all" ? st.history.reduce((n2, x) => n2 + x.events.filter((e) => e.t === "game").length, 0) + (st.session ? games().length : 0) : games().length;
   wrap.append(h("div", { class: "card" }, h("h2", {}, "Players"), table(pl, "Player"),
-    h("p", { class: "small muted", style: "margin:8px 0 0" }, "Counts only games with a winner (" + decided.length + " of " + games().length + "). Every game a player was in counts for them, so players who played more games can rank higher on wins.")));
+    h("p", { class: "small muted", style: "margin:8px 0 0" }, "Counts only games with a winner (" + decided.length + " of " + total + "). Every game a player was in counts for them, so players who played more games can rank higher on wins.")));
   wrap.append(h("div", { class: "card" }, h("h2", {}, "Pairs"), table(pa, "Pair")));
   const log = h("table", { class: "log" }, h("tr", {}, h("th", {}, "Game"), h("th", {}, "Winners"), h("th", {}, "Beat")));
-  decided.map((g, i) => ({ g, n: games().indexOf(g) + 1 })).reverse().forEach(({ g, n: gn }) => {
-    const w = winnerOf(g), l = g.w === "a" ? g.b : g.a;
-    log.append(h("tr", {}, h("td", {}, gn), h("td", { class: "nm2" }, pairName(w)), h("td", { class: "nm2 muted" }, pairName(l))));
+  decided.slice().reverse().forEach((g) => {
+    const w = g.w === "a" ? g.a : g.b, l = g.w === "a" ? g.b : g.a;
+    log.append(h("tr", {}, h("td", {}, g.tag), h("td", { class: "nm2" }, w.join(" & ")), h("td", { class: "nm2 muted" }, l.join(" & "))));
   });
   wrap.append(h("div", { class: "card" }, h("h2", {}, "Game results"), log));
+  if (scope === "all") {
+    const sess = st.history.map((x) => ({ date: x.date, g: x.events.filter((e) => e.t === "game").length, w: x.events.filter((e) => e.t === "game" && e.w).length, n: x.names.length }));
+    if (st.session) sess.push({ date: new Date(st.session.startedAt).toISOString(), g: games().length, w: games().filter((g) => g.w).length, n: st.roster.length, now: true });
+    wrap.append(h("div", { class: "card" }, h("h2", {}, "Sessions"),
+      sess.slice().reverse().map((x) => h("div", { class: "past" }, h("span", {}, dayLong(x.date) + (x.now ? " (today)" : "")), h("span", { class: "muted" }, x.g + " games, " + x.n + " players")))));
+  }
   return wrap;
 }
 
@@ -641,22 +750,13 @@ function statsView() {
   return wrap;
 }
 
-/* Name typing must not rebuild the page (that would drop focus), so the
-   things that depend on names are refreshed in place. */
+/* The Start button text follows how many players are switched on. */
 function softUpdate() {
-  const names = st.roster.map((r) => r.name.trim().toLowerCase());
-  const dup = (i) => !!names[i] && names.filter((x) => x === names[i]).length > 1;
-  document.querySelectorAll(".prow input[type=text]").forEach((el, i) => el.classList.toggle("dup", dup(i)));
-  const dups = names.some((x, i) => dup(i));
-  const w = document.getElementById("dupwarn"); if (w) w.hidden = !dups;
   const b = document.getElementById("startBtn");
   if (b) {
     const here = st.roster.filter((r) => r.here).length;
-    const unnamed = st.roster.some((r) => r.here && !r.name.trim());
-    const ok = here >= 4 && !dups && !unnamed;
-    b.disabled = !ok;
-    b.textContent = ok ? "Start session (" + here + " here)" : here < 4 ? "Need 4 players here to start"
-      : dups ? "Fix duplicate names" : "Type a name for each player who is here";
+    b.disabled = here < 4;
+    b.textContent = here >= 4 ? "Start matchups (" + here + " here)" : "Need 4 players here to start";
   }
 }
 
@@ -738,12 +838,10 @@ function addWalkIn(nm) {
 const rosterIdx = (nm) => st.roster.findIndex((r) => lc(r.name) === lc(nm));
 const rosterCount = () => st.roster.filter((r) => r.name.trim()).length;
 
-/* Setup only: put a saved player on the roster (first empty row, else the end). */
+/* Setup only: put a saved player at the end of the roster (priority = tick order). */
 function rosterAdd(nm) {
   if (rosterIdx(nm) >= 0 || rosterCount() >= MAXP) return false;
-  const at = st.roster.findIndex((r) => !r.name.trim());
-  if (at < 0) st.roster.push({ name: nm, here: true }); else st.roster[at] = { name: nm, here: true };
-  st.roster = st.roster.filter((r) => r.name.trim());
+  st.roster.push({ name: nm, here: true });
   save(); render(); return true;
 }
 function rosterDrop(nm) {
