@@ -249,7 +249,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v11"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v12"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -327,8 +327,8 @@ function ic(name) {
   return t.content.firstChild;
 }
 /* On/off switch. On means here. */
-const sw = (on, onclick) => h("button", { class: "sw", role: "switch", "aria-checked": on ? "true" : "false", onclick },
-  h("span", { class: "tr" }), h("span", { class: "lb" }, on ? "Here" : "Not here"));
+const sw = (on, onclick, yes, no) => h("button", { class: "sw", role: "switch", "aria-checked": on ? "true" : "false", onclick },
+  h("span", { class: "tr" }), h("span", { class: "lb" }, on ? (yes || "Here") : (no || "Not here")));
 const fmt1 = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
 /* The game on screen, drawn as a court seen from above: team A on one side
    of the net, team B on the other. Tapping a name rests that player. */
@@ -393,7 +393,7 @@ function courtView() {
   } else if (E.isGoodStop(sAfter)) {
     stopHint = (h("p", { class: "hint ok" }, ic("check"), "Good place to finish after this game"));
   } else {
-    const f = E.forecastGoodStop(n(), ev(), st.settings.mode, planned(), 40);
+    const f = E.forecastGoodStop(n(), ev(), st.settings.mode, planned(), 40, rat());
     if (f) stopHint = (h("p", { class: "hint" }, "Next good stop: game " + f + ", about " + mins((f - games().length) * st.settings.mpg) + " away"));
   }
   if (cur) {
@@ -410,7 +410,7 @@ function courtView() {
       r.length ? h("div", { style: "margin-top:16px" }, h("p", { class: "label" }, "Resting"),
         h("div", { class: "chips" }, r.map((p) => h("span", { class: "chip", "data-p": p }, name(p))))) : null));
   }
-  const nxt = E.nextGame(n(), ev(), st.settings.mode, planned());
+  const nxt = E.nextGame(n(), ev(), st.settings.mode, planned(), null, rat());
   wrap.append(h("button", { class: "btn block", style: "margin-bottom:12px", disabled: !nxt, onclick: () => finishGame(null) },
     "Game done, no winner"));
   if (stopHint) wrap.append(stopHint);
@@ -426,7 +426,7 @@ function courtView() {
 /* The winning side is saved on the game that just finished, then the next
    game starts. With no next game (too few players) it only records the winner. */
 function finishGame(w) {
-  const evs = ev().slice(), nxt = E.nextGame(n(), evs, st.settings.mode, planned());
+  const evs = ev().slice(), nxt = E.nextGame(n(), evs, st.settings.mode, planned(), null, rat());
   let li = -1; evs.forEach((e, i) => { if (e.t === "game") li = i; });
   if (w && li >= 0) evs[li] = Object.assign({}, evs[li], { w });
   if (nxt) evs.push({ t: "game", a: nxt.a, b: nxt.b, ts: Date.now() });
@@ -519,6 +519,10 @@ function playersView() {
       partial: "Partial: a late player also gets a small head start (about 4 games of catch-up at most). Works best with 6+ players here.",
       full: "Full: a late player plays until level with everyone. With few players this can mean many games in a row.",
     }[set.mode]),
+    h("p", { class: "label", style: "margin-top:24px" }, "Team balance"),
+    h("div", { class: "pact", style: "justify-content:space-between" }, h("span", { class: "small muted", style: "flex:1" },
+      "Uses past winners to avoid always putting the strongest players on one side. Fair games and partner coverage still come first."),
+      sw(st.settings.balance !== false, () => { st.settings.balance = st.settings.balance === false; save(); render(); }, "On", "Off")),
     h("p", { class: "label", style: "margin-top:24px" }, "Backup"),
     h("div", { class: "row2" },
       h("button", { class: "btn", onclick: backup }, ic("download"), "Back up"),
@@ -616,7 +620,7 @@ function gamesView() {
   if (upto > total) list.append(h("li", { class: "sect" }, "Coming up (changes if someone arrives, leaves or sits out)"));
   let stopped = null;
   for (let k = total + 1; k <= upto; k++) {
-    const g = E.nextGame(n(), fut, mode, p);
+    const g = E.nextGame(n(), fut, mode, p, null, rat());
     if (!g) { stopped = s.present.length < 4 ? "Not enough players for more games" : "Too many sitting out for the next game"; break; }
     const sat = [...s.sitout];
     fut = fut.concat([{ t: "game", a: g.a, b: g.b }]);
@@ -645,6 +649,27 @@ function rankRows(map) {
   rows.forEach((r, i) => { if (!prev || prev.won !== r.won || prev.pct !== r.pct) rank = i + 1; r.rank = rank; prev = r; });
   return rows;
 }
+/* Player strength, worked out fresh each time from every decided game, in
+   order: past sessions, then today. A simple team Elo (everyone starts at
+   1500, a win over a stronger side moves you more). Keyed by name, so it
+   survives roster changes, undo, and restore. Returns whole numbers by roster
+   position, or null when balancing is off or there is nothing to go on. */
+function rat() {
+  if (st.settings.balance === false || !st.roster.length) return null;
+  const m = new Map(), get = (k) => (m.has(k) ? m.get(k) : 1500);
+  const apply = (a, b, w) => {
+    const ra = (get(lc(a[0])) + get(lc(a[1]))) / 2, rb = (get(lc(b[0])) + get(lc(b[1]))) / 2;
+    const d = 24 * ((w === "a" ? 1 : 0) - 1 / (1 + Math.pow(10, (rb - ra) / 400)));
+    a.forEach((q) => m.set(lc(q), get(lc(q)) + d));
+    b.forEach((q) => m.set(lc(q), get(lc(q)) - d));
+  };
+  const feed = (events, label) => events.forEach((e) => { if (e.t === "game" && (e.w === "a" || e.w === "b")) apply(e.a.map(label), e.b.map(label), e.w); });
+  st.history.forEach((x) => feed(x.events, (p) => x.names[p] || "#" + (p + 1)));
+  if (st.session) feed(ev(), (p) => name(p));
+  if (!m.size) return null;
+  return st.roster.map((r, i) => Math.round(get(lc(name(i)))));
+}
+
 /* Decided games as names, so results can span sessions. Roster order changes
    from night to night, so history is keyed by name, never by roster number. */
 function decidedGames(scope) {
@@ -780,7 +805,7 @@ function startSession() {
   st.roster.forEach((r) => { r.name = r.name.trim(); rememberName(r.name); });
   const events = [];
   st.roster.forEach((r, p) => { if (r.here) events.push({ t: "arrive", p }); });
-  const g = E.nextGame(n(), events, st.settings.mode, planned());
+  const g = E.nextGame(n(), events, st.settings.mode, planned(), null, rat());
   events.push({ t: "game", a: g.a, b: g.b, ts: Date.now() });
   st.session = { events, undo: [], startedAt: Date.now() };
   st.tab = "court"; ENTER = true; save(); render();

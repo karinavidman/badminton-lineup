@@ -17,7 +17,7 @@
   const W = {
     new_partner: 100, repeat_partner: 20, new_opponent: 40, repeat_opponent: 5,
     repeat_match: 30, b2b_partner: 1000, same_four: 500, play_streak: 10,
-    rest_streak: 3, arrival_guard: 200,
+    rest_streak: 3, arrival_guard: 200, balance_num: 3, balance_den: 20,
   };
 
   const pk = (p, q) => (p < q ? p + "-" + q : q + "-" + p);
@@ -102,8 +102,12 @@
     return [[[w, x], [y, z]], [[w, y], [x, z]], [[w, z], [x, y]]];
   }
 
-  function score(s, a, b, wt, forced) {
+  function score(s, a, b, wt, forced, ratings) {
     let sc = 0;
+    if (ratings) {
+      const gap = Math.abs(ratings[a[0]] + ratings[a[1]] - ratings[b[0]] - ratings[b[1]]);
+      sc -= fdiv(gap * wt.balance_num, wt.balance_den);
+    }
     const lastPairs = s.last ? new Set([pk(s.last[0][0], s.last[0][1]), pk(s.last[1][0], s.last[1][1])]) : new Set();
     for (const k of [pk(a[0], a[1]), pk(b[0], b[1])]) {
       const c = s.partner[k] || 0;
@@ -141,7 +145,7 @@
     return 0;
   }
 
-  function candidates(s, planned, wt) {
+  function candidates(s, planned, wt, ratings) {
     if (s.avail.length < 4) return [];
     const forced = s.avail.filter((p) => s.late[p] && s.since[p] === 0).slice(0, 4);
     const others = s.avail.filter((p) => !forced.includes(p));
@@ -159,7 +163,7 @@
     groups.forEach((g, gi) => {
       const sorted = g.slice().sort((x, y) => x - y);
       splits(sorted).forEach(([a, b], si) => {
-        const sc = score(s, a, b, wt, forced);
+        const sc = score(s, a, b, wt, forced, ratings);
         out.push({ key: strict ? [-gi, sc, -si] : [sc, -gi, -si], sc, a: a.slice(), b: b.slice() });
       });
     });
@@ -167,16 +171,16 @@
     return out;
   }
 
-  function nextGame(n, events, mode, planned, wt) {
+  function nextGame(n, events, mode, planned, wt, ratings) {
     wt = wt || W;
     const s = replay(n, events, mode);
     if (s.avail.length < 4) return null;
-    const ranked = candidates(s, planned, wt);
+    const ranked = candidates(s, planned, wt, ratings);
     if (endgame(s, planned) || LOOKAHEAD <= 1) return { a: ranked[0].a, b: ranked[0].b };
     let best = null;
     ranked.slice(0, LOOKAHEAD).forEach((c, i) => {
       const s2 = replay(n, events.concat([{ t: "game", a: c.a, b: c.b }]), mode);
-      const nxt = candidates(s2, planned, wt);
+      const nxt = candidates(s2, planned, wt, ratings);
       const total = c.sc * 2 + (nxt.length ? Math.max(...nxt.map((x) => x.sc)) : 0);
       const k2 = [total, -i];
       if (!best || cmpKey(k2, best.k) < 0) best = { k: k2, a: c.a, b: c.b };
@@ -227,12 +231,12 @@
     return c.partnered === c.pairs && c.faced === c.pairs;
   }
 
-  function forecastGoodStop(n, events, mode, planned, limit) {
+  function forecastGoodStop(n, events, mode, planned, limit, ratings) {
     let ev = events.slice();
     for (let i = 0; i < (limit || 40); i++) {
       const s = replay(n, ev, mode);
       if (isGoodStop(s)) return s.games;
-      const g = nextGame(n, ev, mode, planned);
+      const g = nextGame(n, ev, mode, planned, null, ratings);
       if (!g) return null;
       ev = ev.concat([{ t: "game", a: g.a, b: g.b }]);
     }
