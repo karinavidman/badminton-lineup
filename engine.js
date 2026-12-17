@@ -192,7 +192,7 @@
      resting player takes their exact spot. Returns a new event list or null. */
   /* kind "leave": left mid-game. kind "sitout": rests this game by request,
      stays present and gets the game back later. */
-  function replacePlayer(n, events, leaver, mode, kind) {
+  function replaceInfo(n, events, leaver, mode, kind) {
     let gi = -1;
     events.forEach((e, i) => { if (e.t === "game") gi = i; });
     if (gi < 0) return null;
@@ -204,9 +204,20 @@
     if (!cands.length) return null;
     const fresh = (p) => (s.late[p] && s.since[p] === 0 ? 1 : 0);
     cands.sort((p, q) => (fresh(q) - fresh(p)) || (s.owed[q] - s.owed[p]) || (p - q));
-    const sub = cands[0];
+    return { gi, g, before, cands };
+  }
+  /* Players who could replace `leaver` in the current game, best suggestion first. */
+  function replaceCandidates(n, events, leaver, mode, kind) {
+    const r = replaceInfo(n, events, leaver, mode, kind);
+    return r ? r.cands : [];
+  }
+  /* `chosen` (optional) picks the substitute instead of the suggestion. */
+  function replacePlayer(n, events, leaver, mode, kind, chosen) {
+    const r = replaceInfo(n, events, leaver, mode, kind);
+    if (!r) return null;
+    const sub = chosen != null && r.cands.includes(chosen) ? chosen : r.cands[0];
     const sw = (x) => (x === leaver ? sub : x);
-    return before.concat([Object.assign({}, g, { a: g.a.map(sw), b: g.b.map(sw) })], events.slice(gi + 1));
+    return r.before.concat([Object.assign({}, r.g, { a: r.g.a.map(sw), b: r.g.b.map(sw) })], events.slice(r.gi + 1));
   }
 
   /* Coverage among a set of players */
@@ -243,7 +254,7 @@
     return null;
   }
 
-  const api = { U, W, replay, candidates, nextGame, replacePlayer, coverage, isGoodStop, forecastGoodStop, pk };
+  const api = { U, W, replay, candidates, nextGame, replacePlayer, replaceCandidates, coverage, isGoodStop, forecastGoodStop, pk };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.LineupEngine = api;
 })(typeof self !== "undefined" ? self : this);

@@ -220,9 +220,11 @@
   .status.in { color: var(--accent); }
   .status.left { color: var(--neg); }
   .field { display: grid; grid-template-columns: 1fr 96px; gap: 12px; align-items: center; margin-bottom: 12px; }
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--raised); border-radius: 12px; }
-  .seg button { border: 0; background: none; color: var(--ink3); min-height: 40px; border-radius: 8px; font-weight: 500; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
-  .seg button.on { background: var(--accent); color: var(--accent-ink); }
+  .seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--raised); border-radius: 12px; }
+  .segpill { position: absolute; left: 0; top: 0; width: 0; height: 0; background: var(--accent); border-radius: 8px; pointer-events: none;
+    transition: transform 300ms var(--ease), width 300ms var(--ease); }
+  .seg button { position: relative; z-index: 1; border: 0; background: none; color: var(--ink3); min-height: 40px; border-radius: 8px; font-weight: 500; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+  .seg button.on { color: var(--accent-ink); }
   /* stats */
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
   th, td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--line); }
@@ -285,7 +287,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v17"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v18"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -411,6 +413,20 @@ function flip(before) {
   });
 }
 
+/* Segmented control with a green box that slides to the chosen option. It remembers
+   where it was last time (per key), so it travels even though the page redraws. */
+const SEGPOS = {};
+function segCtl(key, items, cur, pick, style) {
+  const pill = h("span", { class: "segpill" });
+  const btns = items.map(([k, l]) => h("button", { class: k === cur ? "on" : "", onclick: () => pick(k) }, l));
+  const el = h("div", { class: "seg", style: style || "" }, pill, ...btns);
+  const idx = items.findIndex(([k]) => k === cur), prev = SEGPOS[key]; SEGPOS[key] = idx;
+  const place = (i, anim) => { const b = btns[i]; if (!b || !b.offsetWidth) return; pill.style.transition = anim ? "" : "none";
+    pill.style.width = b.offsetWidth + "px"; pill.style.height = b.offsetHeight + "px"; pill.style.transform = "translate(" + b.offsetLeft + "px," + b.offsetTop + "px)"; };
+  requestAnimationFrame(() => { place(prev != null ? prev : idx, false); requestAnimationFrame(() => place(idx, prev != null && prev !== idx && !calm())); });
+  return el;
+}
+
 /* The green box slides to the selected tab. */
 function placePill() {
   const pill = document.getElementById("pill"), on = document.querySelector("nav button.on");
@@ -486,7 +502,7 @@ function courtView() {
   wrap.append(h("div", { class: "row2" },
     h("button", { class: "btn", onclick: arrivedSheet }, ic("plus"), "Arrived"),
     h("button", { class: "btn", onclick: leftSheet }, ic("out"), "Left"),
-    h("button", { class: "btn", onclick: restSheet }, ic("pause"), "Rest a player"),
+    h("button", { class: "btn", onclick: restSheet }, ic("pause"), "Choose who rests"),
     h("button", { class: "btn", disabled: !st.session.undo.length, onclick: undo }, ic("undo"), "Undo")));
   wrap.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: () => { st.tab = "games"; save(); render(); } }, "See all games", ic("right")));
   wrap.append(h("button", { class: "btn danger block", style: "margin-top:8px", onclick: () => confirmSheet(
@@ -607,8 +623,7 @@ function settingsSheet() {
       ? "About " + planned() + " games at " + Math.round(mpg()) + " minutes each. In the last few, any extra game goes to the top of the roster."
       : "No end time set: extra games go to the top of the roster only when tied.") + " Game length is worked out from when you tap Won."),
     h("p", { class: "label" }, "Late arrival catch-up"),
-    h("div", { class: "seg" }, ["off", "partial", "full"].map((m) =>
-      h("button", { class: set.mode === m ? "on" : "", onclick: () => { set.mode = m; save(); render(); draw(); } }, m[0].toUpperCase() + m.slice(1)))),
+    segCtl("mode", ["off", "partial", "full"].map((m) => [m, m[0].toUpperCase() + m.slice(1)]), set.mode, (m) => { set.mode = m; save(); render(); draw(); }),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, {
       off: "Off: a late player joins the very next game, then gets a fair share from when they arrived.",
       partial: "Partial: a late player also gets a small head start (about 4 games of catch-up at most). Works best with 6+ players here.",
@@ -798,8 +813,7 @@ function resultsView() {
   const scope = st.session ? (hasAll ? (st.rscope || "today") : "today") : "all";
   if (!st.session && !hasAll) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Results appear once a session starts"));
   const wrap = h("div", {});
-  if (st.session && hasAll) wrap.append(h("div", { class: "seg", style: "grid-template-columns:1fr 1fr;margin-bottom:12px" },
-    [["today", "Today"], ["all", "All time"]].map(([k, l]) => h("button", { class: scope === k ? "on" : "", onclick: () => { st.rscope = k; save(); render(); } }, l))));
+  if (st.session && hasAll) wrap.append(segCtl("scope", [["today", "Today"], ["all", "All time"]], scope, (k) => { st.rscope = k; save(); render(); }, "grid-template-columns:1fr 1fr;margin-bottom:12px"));
   const decided = decidedGames(scope);
   if (!decided.length) { wrap.append(h("div", { class: "card empty" }, h("h2", {}, "No winners yet"),
     h("p", { class: "muted" }, "On the Match-Up tab, tap Won beside the side that won. Rankings appear here"))); return wrap; }
@@ -871,9 +885,7 @@ function statsView() {
   wrap.append(h("div", { class: "card" }, h("h2", {}, "Coverage (players here)"),
     h("div", { class: "small muted" }, "Partners: " + c.partnered + " of " + c.pairs + " pairs"), h("div", { class: "bar" }, h("div", { style: "width:" + pct(c.partnered) + "%" })),
     h("div", { class: "small muted" }, "Opponents: " + c.faced + " of " + c.pairs + " pairs"), h("div", { class: "bar" }, h("div", { style: "width:" + pct(c.faced) + "%" })),
-    h("div", { class: "seg", style: "grid-template-columns:1fr 1fr;margin-bottom:10px" },
-      h("button", { class: which === "partner" ? "on" : "", onclick: () => { st.grid = "partner"; render(); } }, "Partnered"),
-      h("button", { class: which === "opp" ? "on" : "", onclick: () => { st.grid = "opp"; render(); } }, "Faced")),
+    segCtl("grid", [["partner", "Partnered"], ["opp", "Faced"]], which, (k) => { st.grid = k; render(); }, "grid-template-columns:1fr 1fr;margin-bottom:10px"),
     h("div", { class: "grid" }, grid),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, "Times each pair " + (which === "partner" ? "partnered" : "played against each other") + ". Red means not yet.")));
 
@@ -1082,30 +1094,57 @@ function arrivedSheet() {
 /* Rest a player from the game on screen: they come off, the fairest resting
    player takes their exact spot, the other three stay. They remain present,
    so they get the game back later. */
+/* Choose who rests. The app's suggestion is always shown first, but any choice works.
+   "This game": take someone off the court and pick who comes in.
+   "Next game": mark who sits out the game after this one. */
 function restSheet() {
   const cur = current();
   if (!cur) return;
-  openSheet(h("div", {}, h("h2", {}, "Who wants to rest this game?"),
-    h("p", { class: "small muted" }, "They come off this game and get it back later, so games stay even. Tip: you can also tap a name on the game."),
-    [...cur.a, ...cur.b].map((p) => h("button", { class: "btn opt", onclick: () => restNow(p) }, name(p))),
-    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+  let mode = "now";
+  const body = h("div", {});
+  const draw = () => {
+    const s = S();
+    const on = [...cur.a, ...cur.b];
+    const parts = [h("h2", {}, "Choose who rests"),
+      segCtl("rest", [["now", "This game"], ["next", "Next game"]], mode, (k) => { mode = k; draw(); }, "grid-template-columns:1fr 1fr;margin-bottom:12px")];
+    if (mode === "now") {
+      const rest = resting(cur, s);
+      parts.push(h("p", { class: "small muted" }, rest.length
+        ? "The app suggests " + rest.map(name).join(" and ") + " rest this game, to keep games and partners balanced. To pick someone else, tap the player who wants to rest."
+        : "Everyone here is on court this game."),
+        on.map((p) => h("button", { class: "btn opt", onclick: () => restNow(p) }, name(p))));
+    } else {
+      const nxt = E.nextGame(n(), ev(), st.settings.mode, planned(), null, rat());
+      const sug = nxt ? s.present.filter((p) => !nxt.a.includes(p) && !nxt.b.includes(p)) : [];
+      parts.push(h("p", { class: "small muted" }, (nxt && sug.length ? "The app suggests " + sug.map(name).join(" and ") + " rest next game. " : "") +
+        "Switch someone on to make them sit out the next game. They get that game back later."));
+      s.present.forEach((p) => {
+        const rests = s.sitout.has(p), blocked = !rests && s.avail.length <= 4;
+        parts.push(h("div", { class: "wrow" }, h("span", {}, name(p)),
+          h("div", { style: blocked ? "opacity:.4;pointer-events:none" : "" }, sw(rests, () => { commit(ev().concat([{ t: rests ? "sitin" : "sitout", p }])); draw(); }, "Rests", "Plays"))));
+      });
+      if (s.avail.length <= 4) parts.push(h("p", { class: "small muted" }, "Only 4 are free to play, so nobody else can sit out."));
+    }
+    parts.push(h("button", { class: "btn opt", onclick: closeSheet }, "Done"));
+    body.replaceChildren(...parts.flat());
+  };
+  draw();
+  openSheet(body);
 }
 function restNow(p) {
   const cur = current();
-  const rep = E.replacePlayer(n(), ev(), p, st.settings.mode, "sitout");
-  if (!rep) {
+  const cands = E.replaceCandidates(n(), ev(), p, st.settings.mode, "sitout");
+  if (!cands.length) {
     openSheet(h("div", {}, h("h2", {}, "Nobody free to swap in"),
       h("p", { class: "muted" }, "Everyone here is already in this game, so " + name(p) + " can't rest it. Use Left if they're going home."),
       h("button", { class: "btn opt", onclick: closeSheet }, "OK")));
     return;
   }
-  const sub = diffSub(cur, rep);
-  const g = rep.filter((e) => e.t === "game").pop();
-  const partner = g.a.includes(sub) ? g.a.find((x) => x !== sub) : g.b.find((x) => x !== sub);
+  const pickSub = (q) => { closeSheet(); commit(E.replacePlayer(n(), ev(), p, st.settings.mode, "sitout", q)); };
   openSheet(h("div", {}, h("h2", {}, "Rest " + name(p) + " this game?"),
-    h("p", { class: "muted" }, name(sub) + " comes in and plays with " + name(partner) + ". " + name(p) + " gets the game back later."),
-    h("div", { class: "row2" }, h("button", { class: "btn", onclick: closeSheet }, "Cancel"),
-      h("button", { class: "btn", style: "background:var(--accent);border-color:var(--accent);color:var(--accent-ink)", onclick: () => { closeSheet(); commit(rep); } }, "Rest " + name(p)))));
+    h("p", { class: "muted" }, name(p) + " gets the game back later. Choose who comes in. The first one is the app's suggestion, which keeps games and partners balanced."),
+    cands.map((q, i) => h("button", { class: "btn opt", onclick: () => pickSub(q) }, name(q) + (i === 0 ? " (suggested)" : ""))),
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
 
 function leftSheet() {
