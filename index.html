@@ -162,9 +162,8 @@
   /* roster */
   .prow { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .prow:last-of-type { border-bottom: 0; }
-  .prow.edit { grid-template-columns: 24px 1fr; }
-  .prow.edit .pact { grid-column: 2; justify-content: space-between; }
-  .prow.edit .pact .grp { display: flex; }
+  .prow.edit { grid-template-columns: 44px 24px minmax(0, 1fr) 44px; gap: 4px; }
+  .prow.edit .pact { grid-column: 3 / 5; }
   .grip { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
   .prow.edit { transition: transform 150ms var(--ease); }
   .prow.dragging { position: relative; z-index: 3; transition: none; background: var(--card); box-shadow: 0 4px 16px rgba(0,0,0,.18); border-radius: var(--r-ctl); }
@@ -287,7 +286,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v18"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v19"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -397,6 +396,7 @@ function mins(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + "h "
    where they are now (court or bench), so you can see who swapped. */
 let FLIP = false, ENTER = false, lastTab = null;
 const EASE = "cubic-bezier(.23,1,.32,1)";
+const SWAP = "cubic-bezier(.45,.05,.2,1)";   // gentle start and finish for players moving between court and bench
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function snap() {
   const m = new Map();
@@ -406,10 +406,10 @@ function snap() {
 function flip(before) {
   document.querySelectorAll("#view [data-p]").forEach((e) => {
     const o = before.get(e.dataset.p), r = e.getBoundingClientRect();
-    if (!o) { if (!calm()) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE }); return; }
+    if (!o) { if (!calm()) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: SWAP }); return; }
     const dx = o.x - r.left, dy = o.y - (r.top + scrollY);
     if (calm() || (!dx && !dy)) return;
-    e.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 380, easing: EASE });
+    e.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 800, easing: SWAP });
   });
 }
 
@@ -582,22 +582,21 @@ function playersView() {
     st.roster.forEach((r, i) => {
       let act;
       if (!live) {
-        act = h("div", { class: "pact" },
-          sw(r.here, () => { r.here = !r.here; save(); render(); }),
-          h("div", { class: "grp" },
-            h("button", { class: "icon", title: "Remove", "aria-label": "Remove " + r.name, onclick: () => rosterDrop(r.name) }, ic("x")),
-            h("button", { class: "icon grip", title: "Drag to reorder", "aria-label": "Reorder " + r.name + ". Drag, or use the up and down arrow keys",
+        act = [h("button", { class: "icon grip", title: "Drag to reorder", "aria-label": "Reorder " + r.name + ". Drag, or use the up and down arrow keys",
               onpointerdown: (e) => dragRow(e, i), onkeydown: (e) => {
                 const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
                 if (!d || i + d < 0 || i + d >= st.roster.length) return;
                 e.preventDefault(); move(i, d);
                 const g = document.querySelectorAll(".grip")[i + d]; if (g) g.focus();
-              } }, ic("grip"))));
+              } }, ic("grip")),
+          h("div", { class: "pact" }, sw(r.here, () => { r.here = !r.here; save(); render(); })),
+          h("button", { class: "icon rm", title: "Remove", "aria-label": "Remove " + r.name, onclick: () => rosterDrop(r.name) }, ic("x"))];
       } else {
         const stt = s.status[i];
         act = h("div", { class: "pact" }, sw(stt === "in", () => (stt === "in" ? doLeave(i) : doArrive(i))));
       }
-      list.append(h("div", { class: "prow" + (live ? "" : " edit") }, h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act));
+      if (live) list.append(h("div", { class: "prow" }, h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act));
+      else list.append(h("div", { class: "prow edit" }, act[0], h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act[2], act[1]));
     });
     if (live && st.roster.length < MAXP) list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: walkIn }, ic("plus"), "Add walk-in player"));
     wrap.append(list);
@@ -644,6 +643,10 @@ function settingsSheet() {
       h("span", { class: "small muted" }, "Version " + APP_VERSION),
       h("button", { class: "btn", onclick: checkForUpdate }, ic("refresh"), "Check for update")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, "Loads the newest version. Your players and session are kept."),
+    h("p", { class: "label", style: "margin-top:24px" }, "Start fresh"),
+    h("button", { class: "btn danger block", onclick: () => confirmSheet("Clear everything?",
+      "This deletes every saved player, all past sessions and results, your settings and any session in progress, then reloads the app as new. Back up first if you may want it back.",
+      "Delete everything", clearAll) }, "Clear cache and all history"),
     h("button", { class: "btn primary block", style: "margin-top:16px", onclick: closeSheet }, "Done"));
   draw(); SETDRAW = () => { if (body.isConnected) draw(); };
   openSheet(body);
@@ -906,6 +909,16 @@ function softUpdate() {
   }
 }
 
+/* Wipe everything this app stored on the phone and start from a blank app. */
+async function clearAll() {
+  try {
+    localStorage.removeItem(KEY);
+    if ("serviceWorker" in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+  } catch (e) { /* reload anyway */ }
+  location.replace(location.pathname + "?v=" + Date.now());
+}
+
 /* Clear the saved copy of the app and load it fresh. Players and the
    session live in local storage, which this does not touch. */
 async function checkForUpdate() {
@@ -966,17 +979,14 @@ function undo() {
 
 function doArrive(p) { closeSheet(); commit(ev().concat([{ t: "arrive", p }])); }
 
+/* Anyone can leave at any time. If they are on court, the best available player
+   (a resting one if need be) takes their place straight away. */
 function doLeave(p) {
   const cur = current();
   const onCourt = cur && [...cur.a, ...cur.b].includes(p);
-  const fin = () => { closeSheet(); commit(ev().concat([{ t: "leave", p }])); };
-  if (!onCourt) return fin();
-  const rep = E.replacePlayer(n(), ev(), p, st.settings.mode);
-  openSheet(h("div", {}, h("h2", {}, name(p) + " is on court now"),
-    h("button", { class: "btn opt", onclick: fin }, "Finish this game first", h("div", { class: "small muted" }, "They leave after this game")),
-    rep ? h("button", { class: "btn opt", onclick: () => { closeSheet(); commit(rep); } }, "Replace now",
-      h("div", { class: "small muted" }, "Swap in " + name(diffSub(cur, rep)) + " for the rest of this game")) : null,
-    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+  closeSheet();
+  const rep = onCourt ? E.replacePlayer(n(), ev(), p, st.settings.mode) : null;
+  commit(rep || ev().concat([{ t: "leave", p }]));
 }
 function diffSub(cur, rep) {
   const g = rep.filter((e) => e.t === "game").pop();

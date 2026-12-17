@@ -193,20 +193,28 @@
   /* kind "leave": left mid-game. kind "sitout": rests this game by request,
      stays present and gets the game back later. */
   function replaceInfo(n, events, leaver, mode, kind) {
-    let gi = -1;
-    events.forEach((e, i) => { if (e.t === "game") gi = i; });
+    let gi = -1, pg = -1;
+    events.forEach((e, i) => { if (e.t === "game") { pg = gi; gi = i; } });
     if (gi < 0) return null;
     const g = events[gi];
-    const before = events.slice(0, gi).concat([{ t: kind || "leave", p: leaver }]);
-    const s = replay(n, before, mode);
+    /* Rests already chosen for this game are lifted, so those players can be swapped back in. */
+    const rested = new Set(), mid = [];
+    for (let i = pg + 1; i < gi; i++) {
+      const e = events[i];
+      if (e.t === "sitout") rested.add(e.p); else if (e.t === "sitin") rested.delete(e.p); else mid.push(e);
+    }
+    const head = events.slice(0, pg + 1).concat(mid);
+    const s = replay(n, head.concat([{ t: kind || "leave", p: leaver }]), mode);
     const onc = new Set([...g.a, ...g.b]); onc.delete(leaver);
     const cands = s.avail.filter((p) => !onc.has(p));
     if (!cands.length) return null;
     const fresh = (p) => (s.late[p] && s.since[p] === 0 ? 1 : 0);
-    cands.sort((p, q) => (fresh(q) - fresh(p)) || (s.owed[q] - s.owed[p]) || (p - q));
-    return { gi, g, before, cands };
+    const req = (p) => (rested.has(p) ? 1 : 0);
+    cands.sort((p, q) => (fresh(q) - fresh(p)) || (req(p) - req(q)) || (s.owed[q] - s.owed[p]) || (p - q));
+    return { gi, g, head, rested, cands, kind: kind || "leave", leaver };
   }
-  /* Players who could replace `leaver` in the current game, best suggestion first. */
+  /* Players who could replace `leaver` in the current game, best suggestion first.
+     Anyone resting this game by request is included, after the others. */
   function replaceCandidates(n, events, leaver, mode, kind) {
     const r = replaceInfo(n, events, leaver, mode, kind);
     return r ? r.cands : [];
@@ -217,7 +225,10 @@
     if (!r) return null;
     const sub = chosen != null && r.cands.includes(chosen) ? chosen : r.cands[0];
     const sw = (x) => (x === leaver ? sub : x);
-    return r.before.concat([Object.assign({}, r.g, { a: r.g.a.map(sw), b: r.g.b.map(sw) })], events.slice(r.gi + 1));
+    const rest = new Set(r.rested); rest.delete(sub);
+    const mark = r.kind === "leave" ? [{ t: "leave", p: leaver }] : (rest.add(leaver), []);
+    const outs = [...rest].map((p) => ({ t: "sitout", p }));
+    return r.head.concat(mark, outs, [Object.assign({}, r.g, { a: r.g.a.map(sw), b: r.g.b.map(sw) })], events.slice(r.gi + 1));
   }
 
   /* Coverage among a set of players */
