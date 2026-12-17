@@ -46,7 +46,7 @@
     position: sticky; top: 0; z-index: 5; }
   header .in { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   header .in > div { min-width: 0; }
-  .hbtn { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--line2); border-radius: var(--r-ctl);
+  .hbtn { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 12px; border: 1px solid var(--line2); border-radius: var(--r-ctl);
     background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; transition: background-color 150ms var(--ease); }
   .hbtns { display: flex; gap: 8px; margin-left: auto; }
   body.landing #htitle { visibility: hidden; }
@@ -58,21 +58,27 @@
   .hbtn svg.i { color: var(--accent); }
   header h1 { font-size: 16px; margin: 0; font-weight: 600; }
   header .sub { font-size: 14px; color: var(--ink3); }
-  main { padding: 16px 16px calc(100px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+  main { padding: 16px 16px calc(104px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
   nav { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; background: var(--card); border-top: 1px solid var(--line);
     display: flex; align-items: stretch; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); gap: 2px; z-index: 5; transform: translateZ(0); touch-action: none; }
   nav #pill { position: absolute; left: 0; top: 0; width: 0; height: 0; background: var(--accent); border-radius: 12px; pointer-events: none; z-index: 0;
-    transition: transform 300ms var(--ease), width 300ms var(--ease); }
+    transition: transform 300ms var(--ease), width 300ms var(--ease), opacity 250ms var(--ease); }
   nav #pill.init { transition: none; }
   nav button { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; background: none; border: 0; min-height: 52px; padding: 6px 8px; font-size: 11px; font-weight: 500; color: var(--ink3); border-radius: 12px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: color 200ms var(--ease); }
   nav button svg.i { width: 20px; height: 20px; }
   nav button.on { color: var(--accent-ink); }
-  /* Match-Up is the main tab: 10% larger than the rest */
-  nav button.mid { font-size: 12.1px; padding: 6px 9px; }
   nav button { white-space: nowrap; }
-  @media (max-width: 359px) { nav button { padding: 6px 5px; } nav button.mid { padding: 6px 6px; } nav { padding-left: 2px; padding-right: 2px; gap: 0; } }
-  nav button.mid svg.i { width: 22px; height: 22px; }
+  @media (max-width: 359px) { nav button { padding: 6px 5px; } nav { padding-left: 2px; padding-right: 2px; gap: 0; } }
+  /* Match-Up is a round button rising out of the middle of the bar */
+  nav button.mid { flex: 1.2 1 auto; justify-content: flex-end; padding-bottom: 5px; font-size: 12px; font-weight: 600; color: var(--ink); min-width: 74px; }
+  nav button.mid::before { content: ""; position: absolute; left: 50%; top: -36px; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%;
+    background: var(--card); border: 2px solid var(--accent); box-shadow: 0 -3px 12px rgba(0,0,0,.12); transition: background-color 250ms var(--ease), transform 250ms var(--ease); }
+  nav button.mid svg.i { position: absolute; left: 50%; top: -22px; margin-left: -13px; width: 26px; height: 26px; color: var(--accent); transition: color 250ms var(--ease); }
+  nav button.mid.on { color: var(--ink); }
+  nav button.mid.on::before { background: var(--accent); }
+  nav button.mid.on svg.i { color: var(--accent-ink); }
+  nav button.mid:active::before { transform: scale(.94); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; margin-bottom: 12px; }
   .label { font-size: 14px; font-weight: 500; color: var(--ink3); margin: 0 0 8px; }
@@ -128,14 +134,15 @@
   .win-line svg.i { width: 16px; height: 16px; }
   /* each player sits in the middle of their own box: between the side line and the centre line, and between the back line and the service line */
   .team .pname { position: absolute; top: 0; bottom: var(--svc); width: 43%; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    min-height: 72px; padding: 8px; background: none; border: 0; font: inherit; font-size: 20px; font-weight: 600; line-height: 1.2;
+    min-height: 72px; padding: 8px 2px; background: none; border: 0; font: inherit; font-size: 20px; font-weight: 600; line-height: 1.2;
     text-align: center; color: #fff; transition: transform 120ms var(--ease), opacity 120ms var(--ease); -webkit-touch-callout: none; user-select: none; }
   .half.b .pname { top: var(--svc); bottom: 0; }
   .team .pname:nth-child(1) { left: 7%; }
   .team .pname:nth-child(2) { left: 50%; }
-  .team .nm { background: var(--court); padding: 2px 8px; border-radius: 6px; overflow-wrap: break-word; text-wrap: balance; max-width: 100%; }
-  .team .nm.lg { font-size: 17px; }
-  .team .nm.xl { font-size: 15px; }
+  .team .nm { background: var(--court); padding: 2px 4px; border-radius: 6px; overflow-wrap: break-word; text-wrap: balance; max-width: 100%; }
+  .team .nm.md { font-size: 18px; }
+  .team .nm.lg { font-size: 15px; }
+  .team .nm.xl { font-size: 14px; }
   .team .pname:active { transform: scale(.96); opacity: .75; }
   .team .dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 3px var(--court); }
   .team.a .dot { background: #7ee0c8; }
@@ -208,9 +215,7 @@
   .nudge .btn { min-height: 40px; flex: none; }
   .past { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
   .past:last-child { border-bottom: 0; }
-  body.start nav, body.start #savedBtn { display: none; }
-  @media (max-width: 419px) { #savedBtn { font-size: 0; gap: 0; padding: 0 12px; } }
-  @media (max-width: 339px) { .hbtn { font-size: 0; gap: 0; padding: 0 12px; } }
+  body.start nav { display: none; }
   body.start main { padding-bottom: 24px; }
   .wrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
   .wrow .win-line { margin: 0; }
@@ -267,7 +272,7 @@
 </head>
 <body>
 <header>
-  <div class="in"><div id="htitle"><h1>Badminton Lineup</h1><div class="sub" id="hsub"></div></div><div class="hbtns"><button class="hbtn" id="savedBtn" aria-label="Saved players" title="Saved players"></button><button class="hbtn" id="setBtn" aria-label="Settings" title="Settings"></button></div></div>
+  <div class="in"><div id="htitle"><h1>Badminton Lineup</h1><div class="sub" id="hsub"></div></div><div class="hbtns"><button class="hbtn" id="setBtn" aria-label="Settings" title="Settings"></button></div></div>
 </header>
 <main id="view"></main>
 <nav>
@@ -286,7 +291,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v19"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v20"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -387,7 +392,7 @@ const fmt1 = (x) => (x > 0 ? "+" : "") + x.toFixed(1);
 const courtEl = (cur, tap) => h("div", { class: "court" },
   ...[["a", cur.a], ["net"], ["b", cur.b]].map(([cls, pair]) => cls === "net" ? h("div", { class: "net" }) :
     h("div", { class: "half team " + cls }, pair.map((p) => h("button", { class: "pname", "data-p": p, onclick: () => tap(p) },
-      h("span", { class: "dot" }), h("span", { class: "nm" + (name(p).length > 15 ? " xl" : name(p).length > 10 ? " lg" : "") }, name(p)))))));
+      h("span", { class: "dot" }), h("span", { class: "nm" + (name(p).length > 10 ? " xl" : name(p).length > 6 ? " lg" : name(p).length > 5 ? " md" : "") }, name(p)))))));
 function resting(g, s) { const on = new Set([...g.a, ...g.b]); return s.present.filter((p) => !on.has(p)); }
 function mins(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : m + " min"; }
 
@@ -435,6 +440,7 @@ function placePill() {
   pill.classList.toggle("init", first || calm());
   pill.style.top = on.offsetTop + "px"; pill.style.height = on.offsetHeight + "px";
   pill.style.width = on.offsetWidth + "px"; pill.style.transform = "translateX(" + on.offsetLeft + "px)";
+  pill.style.opacity = on.classList.contains("mid") ? "0" : "1";   // the round button shows its own selected state
 }
 window.addEventListener("resize", () => { const p = document.getElementById("pill"); if (p) p.classList.add("init"); placePill(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const p = document.getElementById("pill"); if (p) p.classList.add("init"); placePill(); });
@@ -979,14 +985,18 @@ function undo() {
 
 function doArrive(p) { closeSheet(); commit(ev().concat([{ t: "arrive", p }])); }
 
-/* Anyone can leave at any time. If they are on court, the best available player
-   (a resting one if need be) takes their place straight away. */
+/* Someone leaving who is on court: finish the game first, or remove them now and
+   choose who takes their place (the app's suggestion is listed first). */
 function doLeave(p) {
   const cur = current();
   const onCourt = cur && [...cur.a, ...cur.b].includes(p);
-  closeSheet();
-  const rep = onCourt ? E.replacePlayer(n(), ev(), p, st.settings.mode) : null;
-  commit(rep || ev().concat([{ t: "leave", p }]));
+  const fin = () => { closeSheet(); commit(ev().concat([{ t: "leave", p }])); };
+  if (!onCourt) return fin();
+  openSheet(h("div", {}, h("h2", {}, name(p) + " is on court now"),
+    h("button", { class: "btn opt", onclick: fin }, "Finish this game first", h("div", { class: "small muted" }, "They leave after this game")),
+    h("button", { class: "btn opt", onclick: () => chooseSub(p, "leave") }, "Remove now",
+      h("div", { class: "small muted" }, "They leave straight away and someone takes their place")),
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
 function diffSub(cur, rep) {
   const g = rep.filter((e) => e.t === "game").pop();
@@ -1141,18 +1151,22 @@ function restSheet() {
   draw();
   openSheet(body);
 }
-function restNow(p) {
-  const cur = current();
-  const cands = E.replaceCandidates(n(), ev(), p, st.settings.mode, "sitout");
+function restNow(p) { chooseSub(p, "sitout"); }
+/* Pick who takes `p`'s place in the current game. kind "sitout": p rests and returns
+   later. kind "leave": p goes home. The first choice is the app's suggestion. */
+function chooseSub(p, kind) {
+  const leaving = kind === "leave";
+  const cands = E.replaceCandidates(n(), ev(), p, st.settings.mode, kind);
   if (!cands.length) {
+    if (leaving) { closeSheet(); commit(ev().concat([{ t: "leave", p }])); return; }
     openSheet(h("div", {}, h("h2", {}, "Nobody free to swap in"),
       h("p", { class: "muted" }, "Everyone here is already in this game, so " + name(p) + " can't rest it. Use Left if they're going home."),
       h("button", { class: "btn opt", onclick: closeSheet }, "OK")));
     return;
   }
-  const pickSub = (q) => { closeSheet(); commit(E.replacePlayer(n(), ev(), p, st.settings.mode, "sitout", q)); };
-  openSheet(h("div", {}, h("h2", {}, "Rest " + name(p) + " this game?"),
-    h("p", { class: "muted" }, name(p) + " gets the game back later. Choose who comes in. The first one is the app's suggestion, which keeps games and partners balanced."),
+  const pickSub = (q) => { closeSheet(); commit(E.replacePlayer(n(), ev(), p, st.settings.mode, kind, q)); };
+  openSheet(h("div", {}, h("h2", {}, leaving ? "Who takes " + name(p) + "'s place?" : "Rest " + name(p) + " this game?"),
+    h("p", { class: "muted" }, (leaving ? name(p) + " leaves now. " : name(p) + " gets the game back later. ") + "Choose who comes in. The first one is the app's suggestion, which keeps games and partners balanced."),
     cands.map((q, i) => h("button", { class: "btn opt", onclick: () => pickSub(q) }, name(q) + (i === 0 ? " (suggested)" : ""))),
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
@@ -1234,8 +1248,7 @@ async function shareSummary() {
 /* ---------- boot ---------- */
 const TABS = { court: "Match-Up", games: "Games", results: "Leaderboard", players: "Players", stats: "Stats" };
 document.querySelectorAll("nav button").forEach((b) => { b.append(ic(b.dataset.tab), TABS[b.dataset.tab]); });
-{ const sb = document.getElementById("savedBtn"); sb.append(ic("userplus"), "Saved"); sb.addEventListener("click", savedSheet);
-  const gb = document.getElementById("setBtn"); gb.append(ic("gear"), "Settings"); gb.addEventListener("click", settingsSheet); }
+{ const gb = document.getElementById("setBtn"); gb.append(ic("gear")); gb.addEventListener("click", settingsSheet); }
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => { st.tab = b.dataset.tab; save(); render(); }));
 render();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");

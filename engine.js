@@ -204,14 +204,16 @@
       if (e.t === "sitout") rested.add(e.p); else if (e.t === "sitin") rested.delete(e.p); else mid.push(e);
     }
     const head = events.slice(0, pg + 1).concat(mid);
-    const s = replay(n, head.concat([{ t: kind || "leave", p: leaver }]), mode);
+    /* People who arrived or came back after this game started can be swapped in too. */
+    const after = events.slice(gi + 1).filter((e) => e.t === "arrive" || e.t === "leave");
+    const s = replay(n, head.concat([{ t: kind || "leave", p: leaver }], after), mode);
     const onc = new Set([...g.a, ...g.b]); onc.delete(leaver);
     const cands = s.avail.filter((p) => !onc.has(p));
     if (!cands.length) return null;
     const fresh = (p) => (s.late[p] && s.since[p] === 0 ? 1 : 0);
     const req = (p) => (rested.has(p) ? 1 : 0);
     cands.sort((p, q) => (fresh(q) - fresh(p)) || (req(p) - req(q)) || (s.owed[q] - s.owed[p]) || (p - q));
-    return { gi, g, head, rested, cands, kind: kind || "leave", leaver };
+    return { gi, g, head, rested, cands, kind: kind || "leave", leaver, after };
   }
   /* Players who could replace `leaver` in the current game, best suggestion first.
      Anyone resting this game by request is included, after the others. */
@@ -228,7 +230,10 @@
     const rest = new Set(r.rested); rest.delete(sub);
     const mark = r.kind === "leave" ? [{ t: "leave", p: leaver }] : (rest.add(leaver), []);
     const outs = [...rest].map((p) => ({ t: "sitout", p }));
-    return r.head.concat(mark, outs, [Object.assign({}, r.g, { a: r.g.a.map(sw), b: r.g.b.map(sw) })], events.slice(r.gi + 1));
+    /* a sub who arrived after the game began has that arrival moved to before it */
+    const moved = r.after.filter((e) => e.p === sub), tail = events.slice(r.gi + 1);
+    const keep = moved.length ? tail.filter((e) => !((e.t === "arrive" || e.t === "leave") && e.p === sub)) : tail;
+    return r.head.concat(moved, mark, outs, [Object.assign({}, r.g, { a: r.g.a.map(sw), b: r.g.b.map(sw) })], keep);
   }
 
   /* Coverage among a set of players */
