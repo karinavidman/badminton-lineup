@@ -181,6 +181,11 @@
   .nudge .btn { min-height: 40px; flex: none; }
   .past { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
   .past:last-child { border-bottom: 0; }
+  body.start nav, body.start #savedBtn { display: none; }
+  body.start main { padding-bottom: 24px; }
+  .wrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+  .wrow .win-line { margin: 0; }
+  .wrow .toggle { min-width: 0; margin-left: auto; }
   .status { font-size: 14px; color: var(--ink3); }
   .status.in { color: var(--accent); }
   .status.left { color: var(--neg); }
@@ -249,7 +254,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v12"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v13"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -361,6 +366,8 @@ function flip(before) {
 }
 
 function render() {
+  if (!st.session) st.tab = "players";   // before a session there is only the start page
+  document.body.classList.toggle("start", !st.session);
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === st.tab));
   const v = document.getElementById("view");
   const before = FLIP && st.tab === "court" && lastTab === "court" ? snap() : null;
@@ -543,6 +550,21 @@ function playersView() {
   return wrap;
 }
 
+/* Fix a past game's winner (or clear it). Goes through commit, so Undo works. */
+function editWinner(i) {
+  const g = ev()[i];
+  const set = (w) => {
+    closeSheet();
+    const evs = ev().slice(), ne = Object.assign({}, g);
+    if (w) ne.w = w; else delete ne.w;
+    evs[i] = ne; commit(evs);
+  };
+  const opt = (w, label) => h("button", { class: "btn opt", onclick: () => set(w) }, h("span", { style: "display:flex;align-items:center;gap:8px" }, g.w === w ? ic("check") : null, label));
+  openSheet(h("div", {}, h("h2", {}, "Who won this game?"),
+    opt("a", pairName(g.a)), opt("b", pairName(g.b)), opt(null, "No winner"),
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+}
+
 /* ---------- history, backup, restore ---------- */
 function endSession() {
   const s = st.session;
@@ -609,7 +631,9 @@ function gamesView() {
       const now = gi === total;
       if (now) list.append(h("li", { class: "sect" }, "Now"));
       list.append(h("li", { class: now ? "now" : "" }, h("b", {}, gi + ". "), line(e), restLine(resting(e, sp), sat),
-        winnerOf(e) ? h("div", { class: "win-line" }, ic("trophy"), "Won by " + pairName(winnerOf(e))) : null,
+        h("div", { class: "wrow" },
+          winnerOf(e) ? h("div", { class: "win-line" }, ic("trophy"), "Won by " + pairName(winnerOf(e))) : h("span", { class: "small muted" }, "No winner recorded"),
+          h("button", { class: "toggle", onclick: () => editWinner(i) }, winnerOf(e) ? "Change" : "Set winner")),
         E.isGoodStop(sp) ? h("div", { class: "gs" }, ic("check"), "Good stop") : null));
     }
   });
