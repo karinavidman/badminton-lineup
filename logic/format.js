@@ -1,4 +1,5 @@
 "use strict";
+// Job: Small text helpers: lowercase compare, plurals, minutes, dates, signed numbers.
 /* Saved players: every name ever keyed in, kept on the phone. */
 const lc = (x) => x.trim().toLowerCase();
 

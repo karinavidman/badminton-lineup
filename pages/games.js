@@ -1,4 +1,5 @@
 "use strict";
+// Job: Games tab: played, now and coming-up games, change a winner, show more or fewer.
 /* Fix a past game's winner (or clear it). Goes through commit, so Undo works. */
 function editWinner(i) {
   const g = ev()[i];

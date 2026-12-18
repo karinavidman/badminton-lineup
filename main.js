@@ -1,4 +1,5 @@
 "use strict";
+// Job: Starts the app: labels the tabs, wires the nav and settings buttons, draws the first screen, registers the offline worker.
 const TABS = { court: "Home", games: "Games", results: "Leaderboard", players: "Players", stats: "Stats" };
 document.querySelectorAll("nav button").forEach((b) => {
   b.append(ic(b.dataset.tab === "court" ? "home" : b.dataset.tab), TABS[b.dataset.tab]);

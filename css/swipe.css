@@ -1,3 +1,4 @@
+/* Job: Swipe-to-remove row. */
 /* swipe a name left to remove */
 .swrap { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
 .swrap:last-of-type { border-bottom: 0; }

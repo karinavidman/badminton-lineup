@@ -1,4 +1,5 @@
 "use strict";
+// Job: Animation helpers: easing, reduced-motion check, sliding players between spots when a game changes.
 /* Motion. When the game changes, each player slides from where they were to
    where they are now (court or bench), so you can see who swapped. */
 let FLIP = false, ENTER = false, lastTab = null, POST = null;

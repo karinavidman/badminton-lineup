@@ -1,4 +1,5 @@
 "use strict";
+// Job: The tab bar: slides the green highlight to the active tab.
 /* The green box slides to the selected tab. */
 function placePill() {
   const pill = document.getElementById("pill"), on = document.querySelector("nav button.on");

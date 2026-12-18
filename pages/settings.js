@@ -1,4 +1,5 @@
 "use strict";
+// Job: Settings sheet and the saved players page.
 /* Settings live in a sheet behind the top right button. It redraws itself on
    every change, because the page underneath does not own its controls. */
 let SETDRAW = null;

@@ -1,4 +1,5 @@
 "use strict";
+// Job: Pull down from the top of the page to refresh.
 /* Pull down from the top of the page to refresh. Needs a clear downward pull, so scrolling and swipes are unaffected. */
 (function pullToRefresh() {
   const el = h("div", { id: "ptr", "aria-hidden": "true" }, ic("rotate")), icon = el.firstChild, TH = 64;

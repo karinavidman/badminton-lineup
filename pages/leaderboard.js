@@ -1,4 +1,5 @@
 "use strict";
+// Job: Leaderboard tab: rankings, best pair and player, sessions and each session's game results.
 function resultsView() {
   if (LSESS) return sessionPage();
   const hasAll = st.history.length > 0;

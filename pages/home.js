@@ -1,4 +1,5 @@
 "use strict";
+// Job: Home tab: the court, Won buttons, arrived, left, rest, undo, end session.
 function courtView() {
   if (!st.session) {
     return h("div", { class: "card empty" }, h("h2", {}, "No session yet"),

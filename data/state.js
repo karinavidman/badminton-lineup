@@ -1,11 +1,12 @@
 "use strict";
+// Job: The one saved object (st): version, limits, load from and save to the phone.
 const E = window.LineupEngine;
 
 const KEY = "badmintonLineup.v1";
 
 const MAXP = 10;
 
-const APP_VERSION = "v25.2"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v25.3"; // keep in step with VERSION in sw.js
 
 let st = load() || {
   roster: [],

@@ -1,4 +1,5 @@
 "use strict";
+// Job: A row you swipe left to reveal a red remove button.
 /* A row you can swipe left to show a red remove button. Only starts once the finger has clearly
    moved sideways, so taps and scrolling are not affected. One row is open at a time. */
 let OPENSW = null;

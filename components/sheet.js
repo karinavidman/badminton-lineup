@@ -1,4 +1,5 @@
 "use strict";
+// Job: Bottom sheets: open, drag down to close, close, and the yes/no confirm sheet.
 function confirmSheet(title, body, okText, fn) {
   openSheet(h("div", {}, h("h2", {}, title), h("p", { class: "muted" }, body),
     h("div", { class: "row2" }, h("button", { class: "btn", onclick: closeSheet }, "Cancel"),

@@ -1,4 +1,5 @@
 "use strict";
+// Job: Start flow step 1: tick who is coming today.
 /* The start page: every saved player, tick who is coming. Tick order is the
    priority order for the night. */
 function startCard() {

@@ -1,4 +1,5 @@
 "use strict";
+// Job: What happens to the session: start, finish a game, undo, mark an arrival.
 /* The winning side is saved on the game that just finished, then the next
    game starts. With no next game (too few players) it only records the winner. */
 function finishGame(w) {

@@ -1,4 +1,5 @@
 "use strict";
+// Job: Sheets opened from Home and Players: who arrived, who left, who rests, remove a player, walk-ins, pick a substitute.
 /* Someone leaving who is on court: finish the game first, or remove them now and
    choose who takes their place (the app's suggestion is listed first). */
 function doLeave(p) {

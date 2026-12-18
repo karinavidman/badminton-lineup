@@ -1,4 +1,5 @@
 "use strict";
+// Job: Drag a player row by its handle to change the playing order.
 /* Drag a row by its handle. Rows share one height, so the target slot is the
    pointer offset divided by the row step. The roster is only reordered on release. */
 function dragRow(e, i) {

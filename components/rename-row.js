@@ -1,4 +1,5 @@
 "use strict";
+// Job: One saved-player row in rename mode (name box, save, cancel, merge).
 /* One saved-list row in edit mode: a name box with Save and Cancel. */
 function renameRow(nm, redraw) {
   const err = h("p", { class: "small", style: "color:var(--neg);margin:0;flex-basis:100%", hidden: true });

@@ -1,4 +1,5 @@
 "use strict";
+// Job: Check for update: clears the saved copy of the app and loads the newest one.
 /* Clear the saved copy of the app and load it fresh. Players and the
    session live in local storage, which this does not touch. */
 async function checkForUpdate() {

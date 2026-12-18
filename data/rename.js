@@ -1,4 +1,5 @@
 "use strict";
+// Job: Renaming a saved player everywhere, and merging two spellings of one person.
 /* Rename a saved player. Every record is kept by name, so the new name is written
    into the saved list, the roster, past sessions and the undo history. */
 let RENAMING = null;

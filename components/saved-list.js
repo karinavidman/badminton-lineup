@@ -1,4 +1,5 @@
 "use strict";
+// Job: The saved players list with rename, forget and add. Used on the saved players page only.
 /* Saved players in Settings: always available, with no roster limit involved. */
 function savedManager(redraw) {
   const names = st.saved.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));

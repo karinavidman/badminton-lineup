@@ -1,3 +1,4 @@
+/* Job: Last session card and link buttons. */
 /* landing: last session */
 .lastcard { border: 1px solid var(--line); background: var(--card); border-radius: var(--r-card); padding: 12px 24px; margin-top: -8px; }
 .lastcard .l { font-size: 13px; color: var(--ink3); }

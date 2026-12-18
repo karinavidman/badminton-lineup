@@ -1,3 +1,4 @@
+/* Job: The court, player names on it, Home page chips and hints. */
 /* court: the one bold element. Players slide between spots when a game changes. */
 .now { margin-bottom: 16px; }
 .now .label { display: flex; justify-content: space-between; }

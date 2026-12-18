@@ -1,4 +1,5 @@
 "use strict";
+// Job: Players tab: landing page, playing order before a session, switches and swipe-to-remove during one.
 function playersView() {
   const wrap = h("div", {});
   const live = !!st.session;

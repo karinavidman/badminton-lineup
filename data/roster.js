@@ -1,4 +1,5 @@
 "use strict";
+// Job: Changing who is on the roster: find, count, add, drop, reorder, walk-ins.
 function move(i, d) { const r = st.roster; [r[i], r[i + d]] = [r[i + d], r[i]]; save(); render(); }
 
 /* A player who turns up mid-session: bottom of the priority list, next game. */

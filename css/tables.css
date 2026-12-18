@@ -1,3 +1,4 @@
+/* Job: Stats tables, coverage grid, bars. */
 /* stats */
 table { width: 100%; border-collapse: collapse; font-size: 15px; }
 th, td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--line); }

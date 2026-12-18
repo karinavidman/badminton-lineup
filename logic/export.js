@@ -1,4 +1,5 @@
 "use strict";
+// Job: Turns the session into a CSV file and a shareable text summary.
 function rows() {
   const out = [], evs = ev();
   let gi = 0, note = [];

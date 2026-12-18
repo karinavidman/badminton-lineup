@@ -1,3 +1,4 @@
+/* Job: Bottom sheets and their handle. */
 .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 10; display: flex; align-items: flex-end; opacity: 1; transition: opacity 200ms var(--ease); }
 @starting-style { .scrim { opacity: 0; } }
 .scrim.closing { opacity: 0; transition-duration: 160ms; transition-timing-function: ease-out; pointer-events: none; }

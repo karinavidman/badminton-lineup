@@ -1,4 +1,5 @@
 "use strict";
+// Job: Remembers every player name ever typed, and tidies the saved lists at start.
 function rememberName(nm) {
   nm = (nm || "").trim();
   if (nm && !st.saved.some((x) => lc(x) === lc(nm))) { st.saved.push(nm); save(); }

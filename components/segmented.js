@@ -1,4 +1,5 @@
 "use strict";
+// Job: Segmented control: a green box that slides to the chosen option.
 /* Segmented control with a green box that slides to the chosen option. It remembers
    where it was last time (per key), so it travels even though the page redraws. */
 const SEGEL = {};

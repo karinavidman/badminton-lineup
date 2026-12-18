@@ -1,4 +1,5 @@
 "use strict";
+// Job: Reads the current session: roster size, names, events, games, current game, commit a change.
 const n = () => st.roster.length;
 
 const name = (p) => (st.roster[p] && st.roster[p].name.trim()) || "#" + (p + 1);

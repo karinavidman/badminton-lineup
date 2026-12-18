@@ -1,4 +1,5 @@
 "use strict";
+// Job: Player strength scores and win rankings, built from decided games across sessions.
 /* Rankings from the games that have a winner. Ties share a rank. */
 function rankRows(map) {
   const rows = [...map.values()].map((r) => Object.assign(r, { pct: r.played ? r.won / r.played : 0 }));

@@ -1,4 +1,5 @@
 "use strict";
+// Job: Stats tab: games played and rested, coverage grid, downloads.
 function statsView() {
   if (!st.session) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Stats appear once a session starts"));
   const s = S(), wrap = h("div", {});

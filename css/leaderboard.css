@@ -1,3 +1,4 @@
+/* Job: Rank tables and best-pair cards. */
 .rank td:first-child, .rank th:first-child { width: 28px; color: var(--ink3); }
 .rank tr.top td { font-weight: 600; }
 .rank tr.top td:first-child { color: var(--accent); }

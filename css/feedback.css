@@ -1,3 +1,4 @@
+/* Job: Press feedback on tappable things. */
 /* press feedback on everything tappable */
 .hbtn, .icon { transition: background-color 150ms var(--ease), transform 120ms var(--ease); }
 .hbtn:active { transform: scale(.96); }

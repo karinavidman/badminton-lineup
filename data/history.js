@@ -1,4 +1,5 @@
 "use strict";
+// Job: Ending a session, backup file, restore, and wiping everything.
 const lastEnded = () => st.history.reduce((m, x) => Math.max(m, x.ended || 0), 0);
 
 const needsBackup = () => st.history.length > 0 && (!st.lastBackup || st.lastBackup < lastEnded());

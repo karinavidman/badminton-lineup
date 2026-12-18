@@ -1,4 +1,5 @@
 "use strict";
+// Job: The on/off switch with its slide animation.
 /* On/off switch. On means here. */
 const sw = (on, onclick, yes, no) => {
   let cur = on, t = 0;

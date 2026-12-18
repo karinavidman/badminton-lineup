@@ -1,4 +1,5 @@
 "use strict";
+// Job: Draws the current tab, keeps the header text, tracks which screen or step is showing.
 let LSESS = null;   // Leaderboard: the session page being viewed (a history id, or "now")
 
 let PICK = 0;   // start flow: 0 = landing ("Start Now"), 1 = choosing players, 2 = playing order

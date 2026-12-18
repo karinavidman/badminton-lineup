@@ -1,4 +1,5 @@
 "use strict";
+// Job: h(): builds an HTML element from a tag, attributes and children.
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {

@@ -1,4 +1,5 @@
 "use strict";
+// Job: Draws the badminton court with the four players on it.
 /* The game on screen, drawn as a court seen from above: team A on one side
    of the net, team B on the other. Tapping a name rests that player. */
 const courtEl = (cur, tap) => h("div", { class: "court" },

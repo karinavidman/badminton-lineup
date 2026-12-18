@@ -1,3 +1,4 @@
+/* Job: The floating tab bar. */
 /* Floating tab bar: one rounded panel with a soft rim, a light top edge and a deep shadow. All five tabs are the same size. */
 nav { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; width: calc(100% - 24px); max-width: 536px;
   display: flex; align-items: stretch; padding: 5.5px 6px; gap: 2px; z-index: 5; transform: translate3d(-50%,0,0); touch-action: none;

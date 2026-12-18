@@ -1,4 +1,5 @@
 "use strict";
+// Job: The walk-in sheet: tick a saved player to add them to a live session.
 /* The saved players sheet: tick who is joining today. */
 function savedSheet() {
   RENAMING = null;

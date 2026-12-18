@@ -1,4 +1,5 @@
 "use strict";
+// Job: The small message that appears near the bottom.
 let TOASTT = 0;
 
 function toast(msg, ms) {

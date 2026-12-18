@@ -1,3 +1,4 @@
+/* Job: Games list, the green current game, session rows. */
 .hist { list-style: none; padding: 0; margin: 0; }
 .hist li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
 .hist li.ev { display: flex; align-items: center; gap: 8px; color: var(--ink3); font-size: 14px; padding: 4px 0; }
