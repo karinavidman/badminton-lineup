@@ -60,21 +60,21 @@
   .hbtn svg.i { color: var(--ink2); }
   header h1 { font-size: 18px; margin: 0; font-weight: 600; }
   header .sub { font-size: 14px; color: var(--ink3); }
-  main { padding: 16px 16px calc(124px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+  main { padding: 16px 16px calc(112px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
   /* Floating tab bar: one rounded panel with a soft rim, a light top edge and a deep shadow. All five tabs are the same size. */
   nav { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; width: calc(100% - 24px); max-width: 536px;
-    display: flex; align-items: stretch; padding: 8px 6px; gap: 2px; z-index: 5; transform: translate3d(-50%,0,0); touch-action: none;
+    display: flex; align-items: stretch; padding: 5.5px 6px; gap: 2px; z-index: 5; transform: translate3d(-50%,0,0); touch-action: none;
     background: linear-gradient(180deg, var(--nav-glow), rgba(255,255,255,0) 60%), var(--navbg); border: 1px solid var(--nav-edge); border-radius: 26px;
     box-shadow: inset 0 1px 0 var(--nav-hl), 0 14px 32px var(--nav-sh), 0 2px 6px rgba(0,0,0,.12); }
   nav #pill { position: absolute; left: 0; top: 0; width: 0; height: 0; background: var(--sel); border-radius: 18px; pointer-events: none; z-index: 0; box-shadow: 0 4px 14px var(--pill-glow);
     transition: transform 220ms var(--ease), width 220ms var(--ease); }
   nav #pill.init { transition: none; }
-  nav button { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; background: none; border: 0; padding: 10px 6px; font-size: 12px; font-weight: 500; color: var(--ink3); border-radius: 18px;
+  nav button { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; background: none; border: 0; padding: 6.5px 6px; font-size: 12px; font-weight: 500; color: var(--ink3); border-radius: 18px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; transition: color 160ms var(--ease) 40ms, transform 120ms var(--ease); }
   nav button:active { transform: scale(.96); }
   nav button svg.i { width: 22px; height: 22px; }
   nav button.on { color: var(--sel-ink); }
-  @media (max-width: 359px) { nav button { padding: 10px 4px; } nav { padding-left: 4px; padding-right: 4px; gap: 0; } }
+  @media (max-width: 359px) { nav button { padding: 6.5px 4px; } nav { padding-left: 4px; padding-right: 4px; gap: 0; } }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; margin-bottom: 12px; }
   .label { font-size: 14px; font-weight: 500; color: var(--ink3); margin: 0 0 8px; }
@@ -259,11 +259,21 @@
   .hist li.now { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; border-bottom: 0; }
   .hist li.plan { color: var(--ink3); }
   .hist li.plan b { color: var(--ink); font-weight: 500; }
-  .hist li.g { display: grid; grid-template-columns: 28px minmax(0, 1fr); }
+  .hist li.g { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; }
   .hist .gn { font-weight: 600; }
-  .hist .vsb { line-height: 1.4; }
+  .hist .vsb { line-height: 1.4; text-align: center; }
+  .hist .gb .rest { font-size: 12px; text-align: center; margin-top: 2px; }
   .hist .vsb .vs { font-size: 13px; color: var(--ink3); padding: 1px 0; }
   .hist .gb { min-width: 0; }
+  .hist li.g.now { background: var(--sel); color: var(--sel-ink); border-radius: 16px; padding: 14px 8px; margin: 8px 0; border-bottom: 0; box-shadow: 0 8px 20px var(--pill-glow); }
+  .hist li.g.now .vs, .hist li.g.now .rest, .hist li.g.now .muted { color: color-mix(in srgb, var(--sel-ink) 78%, transparent); }
+  .hist li.g.now .win-line, .hist li.g.now .gs { color: var(--sel-ink); }
+  .hist li.g.now .toggle { background: var(--sel-ink); color: var(--sel); border-color: transparent; }
+  .hist li.g.now .toggle svg.i { color: var(--sel); }
+  .past.go { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; align-items: center; min-height: 56px; padding: 8px 0; transition: background-color 150ms var(--ease); }
+  .past.go:last-child { border-bottom: 0; }
+  .past.go:active { background: var(--raised); }
+  .past.go svg.i { color: var(--ink3); flex: none; }
   .hist .gs { display: flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 500; font-size: 14px; }
   .hist .gs svg.i { width: 16px; height: 16px; }
   /* sheet */
@@ -303,7 +313,7 @@
   .grab { display: flex; justify-content: center; margin: -12px -16px 0; padding: 8px 0 12px; touch-action: none; cursor: grab; }
   .grab span { width: 36px; height: 4px; border-radius: 2px; background: var(--line2); }
   /* small message at the bottom */
-  #toast { position: fixed; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom)); z-index: 20; max-width: min(92vw, 420px); transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+  #toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 20; max-width: min(92vw, 420px); transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
     background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 500; text-align: center; transition: opacity 180ms var(--ease), transform 180ms var(--ease); }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   /* landing: last session */
@@ -335,7 +345,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v24"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v25"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -391,8 +401,9 @@ const S = () => E.replay(n(), ev(), st.settings.mode);
 const games = () => ev().filter((e) => e.t === "game");
 const current = () => { const g = games(); return g.length ? g[g.length - 1] : null; };
 
-function commit(newEvents) {
+function commit(newEvents, mutate) {
   st.session.undo.push(JSON.stringify({ events: st.session.events, roster: st.roster }));
+  if (mutate) mutate();
   if (st.session.undo.length > 60) st.session.undo.shift();
   st.session.events = newEvents;
   FLIP = true; save(); render();
@@ -432,6 +443,8 @@ const ICONS = {
   down: '<path d="m6 9 6 6 6-6"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  rotate: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
   refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
   trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
@@ -539,6 +552,7 @@ function placePill() {
 }
 window.addEventListener("resize", () => { const p = document.getElementById("pill"); if (p) p.classList.add("init"); placePill(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const p = document.getElementById("pill"); if (p) p.classList.add("init"); placePill(); });
+let LSESS = null;   // Leaderboard: the session page being viewed (a history id, or "now")
 let PICK = 0;   // start flow: 0 = landing ("Start Now"), 1 = choosing players, 2 = playing order
 let REFOCUS = false;
 function render() {
@@ -654,10 +668,7 @@ function startCard() {
   names.forEach((nm) => {
     const i = rosterIdx(nm), on = i >= 0;
     const cb = h("input", { type: "checkbox", checked: on, disabled: !on && full, onchange: (e) => { const want = e.target.checked; setTimeout(() => (want ? rosterAdd(nm) : rosterDrop(nm)), calm() ? 0 : 140); } });
-    if (RENAMING === nm) { card.append(renameRow(nm, render)); return; }
-    card.append(h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)), editBtn(nm, render),
-      on ? h("span", { class: "pri" }, "#" + (i + 1))
-        : h("button", { class: "icon", title: "Forget " + nm, "aria-label": "Forget " + nm, onclick: () => { st.saved = st.saved.filter((x) => x !== nm); save(); render(); } }, ic("x"))));
+    card.append(h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)), on ? h("span", { class: "pri" }, "#" + (i + 1)) : null));
   });
   card.append(h("div", { class: "row2", style: "margin-top:12px;grid-template-columns:1fr auto" }, input, h("button", { class: "btn", onclick: add }, ic("plus"), "Add")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, rosterCount() + " ticked" + (full ? " (the most is " + MAXP + ")" : "")));
@@ -684,9 +695,12 @@ function playersView() {
     const list = h("div", { class: "card" },
       h("h2", {}, live ? "Players" : "Playing order"),
       h("p", { class: "small muted", style: "margin-top:-4px" }, live
-        ? "Switch a player on when they arrive and off when they leave. Swipe a name left to remove them. Order is locked during a session."
+        ? "Switch a player on when they arrive and off when they leave. Swipe a name left to remove them from today completely. Order is locked during a session."
         : "Drag the handle to reorder. The top has the most priority: they start first and get any extra game. Switch off anyone who is coming but has not arrived yet."));
+    let shown = 0;
     st.roster.forEach((r, i) => {
+      if (live && r.gone) return;
+      shown++;
       let act;
       if (!live) {
         act = [h("button", { class: "icon grip", title: "Drag to reorder", "aria-label": "Reorder " + r.name + ". Drag, or use the up and down arrow keys",
@@ -703,12 +717,12 @@ function playersView() {
         act = h("div", { class: "pact" }, sw(stt === "in", () => (stt === "in" ? doLeave(i) : doArrive(i))));
       }
       if (live) {
-        const row = h("div", { class: "prow" }, h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act);
-        list.append(s.status[i] === "in" ? swipeRow(row, () => doLeave(i), "Remove " + name(i)) : h("div", { class: "swrap" }, row));
+        const row = h("div", { class: "prow" }, h("div", { class: "pnum" }, shown), h("div", { class: "pnm" }, name(i)), act);
+        list.append(swipeRow(row, () => doRemove(i), "Remove " + name(i) + " from today"));
       }
       else list.append(h("div", { class: "prow edit" }, act[0], h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act[2], act[1]));
     });
-    if (live && st.roster.length < MAXP) list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: savedSheet }, ic("userplus"), "Saved players and walk-ins"));
+    if (live && rosterCount() < MAXP) list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: savedSheet }, ic("userplus"), "Saved players and walk-ins"));
     wrap.append(list);
   }
   if (!live) {
@@ -738,9 +752,10 @@ function settingsSheet() {
       partial: "Partial: a late player also gets a small head start (about 4 games of catch-up at most). Works best with 6+ players here.",
       full: "Full: a late player plays until level with everyone. With few players this can mean many games in a row.",
     }[set.mode]),
-    h("p", { class: "label", style: "margin-top:24px" }, "Saved players (" + st.saved.length + ")"),
-    h("p", { class: "small muted", style: "margin:-4px 0 8px" }, "Rename a name and their past results follow it. Add or forget names here at any time."),
-    savedManager(() => { render(); draw(); }),
+    h("p", { class: "label", style: "margin-top:24px" }, "Saved players"),
+    h("button", { class: "btn block", style: "justify-content:space-between", onclick: savedPage },
+      h("span", { style: "display:flex;align-items:center;gap:8px" }, ic("players"), "Manage saved players (" + st.saved.length + ")"), ic("right")),
+    h("p", { class: "small muted", style: "margin:8px 0 0" }, "Rename or forget names on that page only. A renamed player keeps their past results."),
     h("p", { class: "label", style: "margin-top:24px" }, "Team balance"),
     h("div", { class: "pact", style: "justify-content:space-between" }, h("span", { class: "small muted", style: "flex:1" },
       "Uses past winners to avoid always putting the strongest players on one side. Fair games and partner coverage still come first."),
@@ -748,7 +763,7 @@ function settingsSheet() {
     h("p", { class: "label", style: "margin-top:24px" }, "Backup"),
     h("div", { class: "row2" },
       h("button", { class: "btn", onclick: backup }, ic("download"), "Back up"),
-      h("button", { class: "btn", onclick: restorePick }, ic("refresh"), "Restore")),
+      h("button", { class: "btn", onclick: restorePick }, ic("upload"), "Restore")),
     h("div", { class: "pact", style: "justify-content:space-between;margin-top:12px" }, h("span", { class: "small", style: "flex:1" }, "Download a backup file when a session ends"),
       sw(set.autoBackup !== false, () => { set.autoBackup = set.autoBackup === false; save(); draw(); }, "On", "Off")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, (st.lastBackup ? "Last backup: " + dayShort(st.lastBackup) + ". " : "Not backed up yet. ")
@@ -756,7 +771,7 @@ function settingsSheet() {
     h("p", { class: "label", style: "margin-top:24px" }, "App"),
     h("div", { class: "row2", style: "align-items:center" },
       h("span", { class: "small muted" }, "Version " + APP_VERSION),
-      h("button", { class: "btn", onclick: checkForUpdate }, ic("refresh"), "Check for update")),
+      h("button", { class: "btn", onclick: checkForUpdate }, ic("rotate"), "Check for update")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, "Loads the newest version. Your players and session are kept."),
     h("p", { class: "label", style: "margin-top:24px" }, "Start fresh"),
     h("button", { class: "btn danger block", onclick: () => confirmSheet("Clear everything?",
@@ -765,6 +780,18 @@ function settingsSheet() {
     h("button", { class: "btn primary block", style: "margin-top:16px", onclick: closeSheet }, "Done"));
   draw(); SETDRAW = () => { if (body.isConnected) draw(); };
   openSheet(body);
+}
+
+/* The saved players page: the only place names are renamed or forgotten. */
+function savedPage() {
+  RENAMING = null;
+  const body = h("div", {});
+  const draw = () => body.replaceChildren(
+    h("h2", {}, "Saved players (" + st.saved.length + ")"),
+    h("p", { class: "small muted", style: "margin-top:-4px" }, "Rename a name and their past results follow it. A name on today's roster cannot be forgotten."),
+    savedManager(() => { render(); draw(); }),
+    h("button", { class: "btn block", style: "margin-top:16px", onclick: () => { RENAMING = null; settingsSheet(); } }, "Back to settings"));
+  draw(); openSheet(body);
 }
 
 /* Fix a past game's winner (or clear it). Goes through commit, so Undo works. */
@@ -834,15 +861,25 @@ function gamesView() {
   const wrap = h("div", {}), evs = ev(), mode = st.settings.mode;
   const list = h("ol", { class: "hist" });
   const line = (g) => h("div", { class: "vsb" }, h("div", {}, pairName(g.a)), h("div", { class: "vs" }, "vs"), h("div", {}, pairName(g.b)));
-  const restLine = (r, sat) => r.length ? h("div", { class: "small muted" }, "Rest: " + r.map(name).join(", ") +
+  const restLine = (r, sat) => r.length ? h("div", { class: "rest muted" }, "Rest: " + r.map(name).join(", ") +
     (sat.length ? " (by request: " + sat.map(name).join(", ") + ")" : "")) : null;
   const total = games().length;
   let gi = 0;
   list.append(h("li", { class: "sect" }, "Played"));
+  /* Between two games a player may switch on and off many times. Only where they ended up is shown, once. */
+  let mark = 0;
+  const flushEv = (upto, seen) => {
+    const before = E.replay(n(), evs.slice(0, mark), mode).status, after = E.replay(n(), evs.slice(0, upto), mode).status;
+    const touched = [...new Set(evs.slice(mark, upto).filter((x) => x.t === "arrive" || x.t === "leave").map((x) => x.p))];
+    touched.forEach((p) => {
+      if (after[p] === "in" && before[p] !== "in" && seen) list.append(h("li", { class: "ev" }, ic("in"), name(p) + " arrived"));
+      else if (after[p] === "left" && before[p] === "in") list.append(h("li", { class: "ev" }, ic("out"), name(p) + " left"));
+    });
+    mark = upto;
+  };
   evs.forEach((e, i) => {
-    if (e.t === "arrive" && evs.slice(0, i).some((x) => x.t === "game")) list.append(h("li", { class: "ev" }, ic("in"), name(e.p) + " arrived"));
-    else if (e.t === "leave") list.append(h("li", { class: "ev" }, ic("out"), name(e.p) + " left"));
-    else if (e.t === "game") {
+    if (e.t === "game") {
+      flushEv(i, gi > 0);
       gi++;
       const sp = E.replay(n(), evs.slice(0, i + 1), mode);
       const sat = [...E.replay(n(), evs.slice(0, i), mode).sitout];
@@ -855,6 +892,7 @@ function gamesView() {
         E.isGoodStop(sp) ? h("div", { class: "gs" }, ic("check"), "Good stop") : null)));
     }
   });
+  flushEv(evs.length, gi > 0);
   // coming games
   const p = planned();
   const upto = Math.max(p || 0, total + (p ? 3 : 10)) + (st.more || 0);
@@ -944,6 +982,7 @@ function decidedGames(scope) {
 }
 
 function resultsView() {
+  if (LSESS) return sessionPage();
   const hasAll = st.history.length > 0;
   const scope = st.session ? (hasAll ? (st.rscope || "today") : "today") : "all";
   if (!st.session && !hasAll) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Results appear once a session starts"));
@@ -977,19 +1016,35 @@ function resultsView() {
   wrap.append(h("div", { class: "card" }, h("h2", {}, "Players"), table(pl, "Player"),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, "Counts only games with a winner (" + decided.length + " of " + total + "). Every game a player was in counts for them, so players who played more games can rank higher on wins.")));
   wrap.append(h("div", { class: "card" }, h("h2", {}, "Pairs"), table(pa, "Pair")));
-  const log = h("table", { class: "log" }, h("tr", {}, h("th", {}, "Game"), h("th", {}, "Winners"), h("th", {}, "Beat")));
-  decided.slice().reverse().forEach((g) => {
-    const w = g.w === "a" ? g.a : g.b, l = g.w === "a" ? g.b : g.a;
-    log.append(h("tr", {}, h("td", {}, g.tag), h("td", { class: "nm2" }, w.join(" & ")), h("td", { class: "nm2 muted" }, l.join(" & "))));
-  });
-  wrap.append(h("div", { class: "card" }, h("h2", {}, "Game results"), log));
-  if (scope === "all") {
-    const sess = st.history.map((x) => ({ date: x.date, g: x.events.filter((e) => e.t === "game").length, w: x.events.filter((e) => e.t === "game" && e.w).length, n: x.names.length }));
-    if (st.session) sess.push({ date: new Date(st.session.startedAt).toISOString(), g: games().length, w: games().filter((g) => g.w).length, n: st.roster.length, now: true });
-    wrap.append(h("div", { class: "card" }, h("h2", {}, "Sessions"),
-      sess.slice().reverse().map((x) => h("div", { class: "past" }, h("span", {}, dayLong(x.date) + (x.now ? " (today)" : "")), h("span", { class: "muted" }, plural(x.g, "game") + ", " + plural(x.n, "player"))))));
-  }
+  const sess = scope === "all" ? st.history.map((x) => ({ id: x.id, date: x.date, g: x.events.filter((e) => e.t === "game").length, n: x.names.length })) : [];
+  if (st.session) sess.push({ id: "now", date: new Date(st.session.startedAt).toISOString(), g: games().length, n: rosterCount(), now: true });
+  wrap.append(h("div", { class: "card" }, h("h2", {}, "Sessions"),
+    h("p", { class: "small muted", style: "margin-top:-4px" }, "Tap a session to see its game results."),
+    sess.slice().reverse().map((x) => h("button", { class: "past go", onclick: () => { LSESS = x.id; render(); window.scrollTo(0, 0); } },
+      h("span", {}, h("div", {}, dayLong(x.date) + (x.now ? " (today)" : "")), h("div", { class: "small muted" }, plural(x.g, "game") + ", " + plural(x.n, "player"))), ic("right")))));
   return wrap;
+}
+
+/* One session's game results, in the order they were played. */
+function sessionPage() {
+  const x = LSESS === "now" ? (st.session ? { date: new Date(st.session.startedAt).toISOString(), events: ev(), names: st.roster.map((r, i) => name(i)), now: true } : null)
+    : st.history.find((y) => String(y.id) === String(LSESS));
+  if (!x) { LSESS = null; return resultsView(); }
+  const lab = (p) => x.names[p] || "#" + (p + 1);
+  const gs = x.events.filter((e) => e.t === "game");
+  const log = h("table", { class: "log" }, h("tr", {}, h("th", {}, "Game"), h("th", {}, "Winners"), h("th", {}, "Beat")));
+  gs.forEach((g, i) => {
+    if (g.w === "a" || g.w === "b") {
+      const w = g.w === "a" ? g.a : g.b, l = g.w === "a" ? g.b : g.a;
+      log.append(h("tr", {}, h("td", {}, i + 1), h("td", { class: "nm2" }, w.map(lab).join(" & ")), h("td", { class: "nm2 muted" }, l.map(lab).join(" & "))));
+    } else log.append(h("tr", {}, h("td", {}, i + 1), h("td", { class: "nm2 muted", colspan: 2 }, "No winner recorded")));
+  });
+  const decided = gs.filter((g) => g.w).length;
+  return h("div", {},
+    h("button", { class: "btn block", style: "margin-bottom:12px", onclick: () => { LSESS = null; render(); window.scrollTo(0, 0); } }, "Back to Leaderboard"),
+    h("div", { class: "card" }, h("h2", {}, dayLong(x.date) + (x.now ? " (today)" : "")),
+      h("p", { class: "small muted", style: "margin-top:-4px" }, plural(gs.length, "game") + ", " + plural(decided, "winner") + " recorded"),
+      gs.length ? log : h("p", { class: "muted" }, "No games were played in this session.")));
 }
 
 function statsView() {
@@ -997,7 +1052,7 @@ function statsView() {
   const s = S(), wrap = h("div", {});
   const tbl = h("table", {}, h("tr", {}, h("th", {}, "Player"), h("th", {}, "Played"), h("th", {}, "Rested"), h("th", {}, "Won"), h("th", {}, "Due"), h("th", {}, "")));
   st.roster.forEach((r, p) => {
-    if (s.status[p] === "out") return;
+    if (s.status[p] === "out" || r.gone) return;
     tbl.append(h("tr", {}, h("td", {}, (p + 1) + ". " + name(p)), h("td", {}, s.played[p]), h("td", {}, s.rested[p]), h("td", {}, games().filter((g) => (winnerOf(g) || []).includes(p)).length),
       h("td", {}, s.status[p] === "in" ? fmt1(s.owed[p] / E.U) : "-"),
       h("td", {}, h("span", { class: "status " + s.status[p] }, s.status[p] === "in" ? "Here" : "Left"))));
@@ -1105,7 +1160,7 @@ document.addEventListener("pointerdown", (e) => { if (OPENSW && !e.target.closes
 
 /* Pull down from the top of the page to refresh. Needs a clear downward pull, so scrolling and swipes are unaffected. */
 (function pullToRefresh() {
-  const el = h("div", { id: "ptr", "aria-hidden": "true" }, ic("refresh")), icon = el.firstChild, TH = 64;
+  const el = h("div", { id: "ptr", "aria-hidden": "true" }, ic("rotate")), icon = el.firstChild, TH = 64;
   document.body.append(el);
   let x0 = null, y0 = null, pull = 0, busy = false;
   const show = (p, anim) => { el.style.transition = anim ? "transform 220ms var(--ease), opacity 160ms var(--ease)" : "none"; el.style.opacity = Math.min(1, p / 32); el.style.transform = "translate(-50%," + (p - 64) + "px)"; if (!busy) icon.style.transform = "rotate(" + p * 4 + "deg)"; };
@@ -1191,6 +1246,21 @@ function doLeave(p) {
       h("div", { class: "small muted" }, "They leave straight away and someone takes their place")),
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
+/* Take a player off today completely: they leave the games and their name disappears from the
+   Players list, which frees a place on the roster. Their past games and results stay. Undo brings them back. */
+function doRemove(p) {
+  const s = S(), cur = current();
+  const onCourt = cur && s.status[p] === "in" && [...cur.a, ...cur.b].includes(p);
+  const mark = () => { st.roster[p].gone = true; };
+  const nm = name(p);
+  const fin = () => { closeSheet(); commit(s.status[p] === "in" ? ev().concat([{ t: "leave", p }]) : ev().slice(), mark); toast(nm + " is removed from today. Undo brings them back."); };
+  if (!onCourt) return fin();
+  openSheet(h("div", {}, h("h2", {}, nm + " is on court now"),
+    h("button", { class: "btn opt", onclick: fin }, "Finish this game first", h("div", { class: "small muted" }, "They are removed after this game")),
+    h("button", { class: "btn opt", onclick: () => chooseSub(p, "leave", () => { mark(); toast(nm + " is removed from today. Undo brings them back."); }) }, "Remove now",
+      h("div", { class: "small muted" }, "They go straight away and someone takes their place")),
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+}
 function diffSub(cur, rep) {
   const g = rep.filter((e) => e.t === "game").pop();
   return [...g.a, ...g.b].find((x) => ![...cur.a, ...cur.b].includes(x));
@@ -1266,8 +1336,8 @@ function renameRow(nm, redraw) {
 }
 const editBtn = (nm, redraw) => h("button", { class: "icon", title: "Rename " + nm, "aria-label": "Rename " + nm, onclick: () => { RENAMING = nm; redraw(); } }, ic("edit"));
 
-const rosterIdx = (nm) => st.roster.findIndex((r) => lc(r.name) === lc(nm));
-const rosterCount = () => st.roster.filter((r) => r.name.trim()).length;
+const rosterIdx = (nm) => st.roster.findIndex((r) => !r.gone && lc(r.name) === lc(nm));
+const rosterCount = () => st.roster.filter((r) => r.name.trim() && !r.gone).length;
 
 /* Setup only: put a saved player at the end of the roster (priority = tick order). */
 function rosterAdd(nm) {
@@ -1317,7 +1387,6 @@ function savedSheet() {
       const on = rosterIdx(nm) >= 0;
       cb.checked = on; cb.disabled = (live && on) || (!on && full);
       row.classList.toggle("locked", live && on);
-      row.querySelector(".forget").style.visibility = on ? "hidden" : "visible";
     });
     count.textContent = rosterCount() + " on the roster" + (full ? " (full)" : "");
   };
@@ -1348,13 +1417,8 @@ function savedSheet() {
         ? "Tick someone to add them as a walk-in. They join the next game."
         : "Tick who is joining today. They are added to the roster."),
       names.length ? h("div", {}, names.map((nm) => {
-        if (RENAMING === nm) return renameRow(nm, draw);
         const cb = h("input", { type: "checkbox", onchange: (e) => tick(nm, e.target.checked) });
-        const row = h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)), editBtn(nm, draw),
-          h("button", { class: "icon forget", title: "Forget " + nm, "aria-label": "Forget " + nm, onclick: () => {
-            if (rosterIdx(nm) >= 0) return;
-            st.saved = st.saved.filter((x) => x !== nm); save(); draw();
-          } }, ic("x")));
+        const row = h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)));
         boxes.push({ cb, nm, row });
         return row;
       })) : h("p", { class: "muted" }, "No saved players yet. Add a name below, or type names on the Players tab."),
@@ -1370,12 +1434,12 @@ function savedSheet() {
 
 function arrivedSheet() {
   const s = S();
-  const waiting = st.roster.map((r, p) => p).filter((p) => s.status[p] !== "in");
+  const waiting = st.roster.map((r, p) => p).filter((p) => s.status[p] !== "in" && !st.roster[p].gone);
   openSheet(h("div", {}, h("h2", {}, "Who arrived?"),
     h("p", { class: "small muted" }, "They play in the very next game"),
     waiting.length ? waiting.map((p) => h("button", { class: "btn opt", onclick: () => doArrive(p) },
       name(p), h("span", { class: "small muted" }, s.status[p] === "left" ? "  (coming back)" : ""))) : h("p", { class: "muted" }, "Everyone on the roster is here"),
-    st.roster.length < MAXP ? h("button", { class: "btn opt", onclick: () => { closeSheet(); walkIn(); } }, "Someone not on the roster") : null,
+    rosterCount() < MAXP ? h("button", { class: "btn opt", onclick: () => { closeSheet(); walkIn(); } }, "Someone not on the roster") : null,
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
 
@@ -1422,17 +1486,17 @@ function restSheet() {
 function restNow(p) { chooseSub(p, "sitout"); }
 /* Pick who takes `p`'s place in the current game. kind "sitout": p rests and returns
    later. kind "leave": p goes home. The first choice is the app's suggestion. */
-function chooseSub(p, kind) {
+function chooseSub(p, kind, after) {
   const leaving = kind === "leave";
   const cands = E.replaceCandidates(n(), ev(), p, st.settings.mode, kind);
   if (!cands.length) {
-    if (leaving) { closeSheet(); commit(ev().concat([{ t: "leave", p }])); return; }
+    if (leaving) { closeSheet(); commit(ev().concat([{ t: "leave", p }]), after); return; }
     openSheet(h("div", {}, h("h2", {}, "Nobody free to swap in"),
       h("p", { class: "muted" }, "Everyone here is already in this game, so " + name(p) + " can't rest it. Use Left if they're going home."),
       h("button", { class: "btn opt", onclick: closeSheet }, "OK")));
     return;
   }
-  const pickSub = (q) => { closeSheet(); commit(E.replacePlayer(n(), ev(), p, st.settings.mode, kind, q)); };
+  const pickSub = (q) => { closeSheet(); commit(E.replacePlayer(n(), ev(), p, st.settings.mode, kind, q), after); };
   openSheet(h("div", {}, h("h2", {}, leaving ? "Who takes " + name(p) + "'s place?" : "Rest " + name(p) + " this game?"),
     h("p", { class: "muted" }, (leaving ? name(p) + " leaves now. " : name(p) + " gets the game back later. ") + "Choose who comes in. The first one is the app's suggestion, which keeps games and partners balanced."),
     cands.map((q, i) => h("button", { class: "btn opt", onclick: () => pickSub(q) }, name(q) + (i === 0 ? " (suggested)" : ""))),
@@ -1512,7 +1576,7 @@ function exportCsv() {
   const lines = [["Game", "Started", "Minutes", "Team A", "Team B", "Winner", "Resting", "Changes before game", "Good stop"].map(q).join(",")];
   rows().forEach((r) => lines.push([r.game, fmtTs(r.ts), r.mins == null ? "" : r.mins.toFixed(1), r.a, r.b, r.w, r.rest, r.note, r.good ? "yes" : ""].map(q).join(",")));
   lines.push("", ["Player", "Played", "Rested", "Won", "Status"].map(q).join(","));
-  st.roster.forEach((r, p) => { if (s.status[p] !== "out") lines.push([name(p), s.played[p], s.rested[p], games().filter((g) => (winnerOf(g) || []).includes(p)).length, s.status[p] === "in" ? "Here" : "Left"].map(q).join(",")); });
+  st.roster.forEach((r, p) => { if (s.status[p] !== "out" && !r.gone) lines.push([name(p), s.played[p], s.rested[p], games().filter((g) => (winnerOf(g) || []).includes(p)).length, s.status[p] === "in" ? "Here" : "Left"].map(q).join(",")); });
   const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" });
   const a = h("a", { href: URL.createObjectURL(blob), download: "badminton-" + new Date().toISOString().slice(0, 10) + ".csv" });
   document.body.append(a); a.click(); a.remove();
@@ -1520,7 +1584,7 @@ function exportCsv() {
 async function shareSummary() {
   const s = S();
   const d = new Date(st.session.startedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  const ppl = st.roster.map((r, p) => p).filter((p) => s.status[p] !== "out").map((p) => name(p) + " " + s.played[p]).join(", ");
+  const ppl = st.roster.map((r, p) => p).filter((p) => s.status[p] !== "out" && !st.roster[p].gone).map((p) => name(p) + " " + s.played[p]).join(", ");
   const text = "Badminton " + d + ": " + plural(games().length, "game") + ".\nGames played: " + ppl + "\n\n" +
     rows().map((r) => r.game + ". " + r.a + " vs " + r.b + (r.w ? " (won: " + r.w + ")" : "")).join("\n");
   try {
@@ -1535,7 +1599,7 @@ document.querySelectorAll("nav button").forEach((b) => {
   b.append(ic(b.dataset.tab === "court" ? "home" : b.dataset.tab), TABS[b.dataset.tab]);
 });
 { const gb = document.getElementById("setBtn"); gb.append(ic("gear")); gb.addEventListener("click", settingsSheet); }
-document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => { st.tab = b.dataset.tab; save(); render(); }));
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => { LSESS = null; st.tab = b.dataset.tab; save(); render(); }));
 render();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
 </script>
