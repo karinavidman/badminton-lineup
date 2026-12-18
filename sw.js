@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION (and APP_VERSION in index.html) on every update.
-const VERSION = "lineup-v28";
+const VERSION = "lineup-v28.1";
 const FILES = [
   "./",
   "index.html",
@@ -56,6 +56,7 @@ const FILES = [
   "pages/games.js",
   "pages/home-sheets.js",
   "pages/home.js",
+  "pages/leaderboard-week.js",
   "pages/leaderboard.js",
   "pages/players.js",
   "pages/router.js",

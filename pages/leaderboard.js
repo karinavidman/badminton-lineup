@@ -3,10 +3,12 @@
 function resultsView() {
   if (LSESS) return sessionPage();
   const hasAll = st.history.length > 0;
-  const scope = st.session ? (hasAll ? (st.rscope || "today") : "today") : "all";
   if (!st.session && !hasAll) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Results appear once a session starts"));
+  const opts = (st.session ? [["today", "Today"]] : []).concat([["week", "Weekly MVP"], ["all", "All time"]]);
+  const scope = opts.some(([k]) => k === st.rscope) ? st.rscope : (st.session ? "today" : "all");
   const wrap = h("div", {});
-  if (st.session && hasAll) wrap.append(segCtl("scope", [["today", "Today"], ["all", "All time"]], scope, (k) => { st.rscope = k; save(); render(); }, "grid-template-columns:1fr 1fr;margin-bottom:12px"));
+  if (st.session || hasAll) wrap.append(segCtl("scope", opts, scope, (k) => { st.rscope = k; save(); render(); }, "margin-bottom:12px"));
+  if (scope === "week") { wrap.append(weekView()); return wrap; }
   const decided = decidedGames(scope);
   if (!decided.length) { wrap.append(h("div", { class: "card empty" }, h("h2", {}, "No winners yet"),
     h("p", { class: "muted" }, "On the Home tab, tap Won beside the side that won. Rankings appear here"))); return wrap; }

@@ -1,15 +1,16 @@
 "use strict";
-// Job: Bottom sheets: open, drag down to close, close, and the yes/no confirm sheet.
+// Job: Bottom sheets and centered pop ups: open, drag down to close, close, and the yes/no confirm sheet.
 function confirmSheet(title, body, okText, fn) {
   openSheet(h("div", {}, h("h2", {}, title), h("p", { class: "muted" }, body),
     h("div", { class: "row2" }, h("button", { class: "btn", onclick: closeSheet }, "Cancel"),
       h("button", { class: "btn danger", onclick: () => { closeSheet(); fn(); } }, okText))));
 }
 
-function openSheet(content) {
+/* `center` shows a pop up in the middle of the screen instead of a sheet from the bottom. */
+function openSheet(content, center) {
   const sheet = h("div", { class: "sheet" }, h("div", { class: "grab", "aria-hidden": "true" }, h("span", {})), content);
-  const scrim = h("div", { class: "scrim", onclick: (e) => { if (e.target === scrim) closeSheet(); } }, sheet);
-  dragSheet(sheet);
+  const scrim = h("div", { class: "scrim" + (center ? " center" : ""), onclick: (e) => { if (e.target === scrim) closeSheet(); } }, sheet);
+  if (!center) dragSheet(sheet);
   document.getElementById("sheet").replaceChildren(scrim);
 }
 

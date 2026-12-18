@@ -1,6 +1,6 @@
 "use strict";
 // Job: Draws the current tab, keeps the header text, tracks which screen or step is showing.
-let GAMESPOS = null;   // Games tab: where you were when you left, and which game was current then
+let GAMESPOS = null;   // Games tab: where you were when you left (null until the first visit is done)
 let GAMESCLICK = false;   // the Games tab button was tapped (even when Games was already open)
 let LSESS = null;   // Leaderboard: the session page being viewed (a history id, or "now")
 
@@ -17,15 +17,16 @@ function render() {
   const v = document.getElementById("view");
   const before = FLIP && st.tab === "court" && lastTab === "court" ? snap() : null;
   const tabChanged = lastTab !== null && lastTab !== st.tab;
-  if (tabChanged && lastTab === "games") GAMESPOS = { y: window.scrollY, g: games().length };
+  if (tabChanged && lastTab === "games") GAMESPOS = { y: window.scrollY };
   FLIP = false; lastTab = st.tab;
+  const restoreY = st.tab === "games" && tabChanged && GAMESPOS ? GAMESPOS.y : null;   // already scrolled here once: stay put
   v.replaceChildren(st.tab === "court" ? courtView() : st.tab === "games" ? gamesView() : st.tab === "results" ? resultsView() : st.tab === "stats" ? statsView() : playersView());
   if (before) flip(before);
   if (POST) { const f = POST; POST = null; if (!calm()) f(); }
   if (tabChanged && !calm() && v.firstChild) v.firstChild.classList.add("fadein");
   if (ENTER) { ENTER = false; const c = v.querySelector(".court"); if (c && !calm()) c.classList.add("enter"); }
   softUpdate();
-  if (st.tab === "games" && tabChanged && GAMESPOS && GAMESPOS.g === games().length) { const y = GAMESPOS.y; requestAnimationFrame(() => window.scrollTo(0, y)); }   // already scrolled here once: stay put
+  if (restoreY !== null) window.scrollTo(0, restoreY);   // straight away, so the page never shows the top first
   else if (st.tab === "games" && (tabChanged || GAMESCLICK)) requestAnimationFrame(scrollToCurrentGame);
   GAMESCLICK = false;
   if (REFOCUS) { REFOCUS = false; const ni = document.getElementById("newName"); if (ni) ni.focus(); }
