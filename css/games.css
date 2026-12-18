@@ -16,6 +16,9 @@
 .hist li.g.now { background: var(--sel); color: var(--sel-ink); border-radius: 16px; padding: 14px 8px; margin: 8px 0; border-bottom: 0; box-shadow: 0 8px 20px var(--pill-glow); }
 .hist li.g.now .vs, .hist li.g.now .rest, .hist li.g.now .muted { color: color-mix(in srgb, var(--sel-ink) 78%, transparent); }
 .hist li.g.now .win-line, .hist li.g.now .gs { color: var(--sel-ink); }
+.hist .pill { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent); font-weight: 600; border-radius: 999px; padding: 2px 12px 2px 8px; }
+.hist .pill svg.i { width: 16px; height: 16px; color: inherit; }
+.hist li.g.now .pill { background: var(--sel-ink); color: var(--sel); }
 .hist li.g.now .toggle { background: var(--sel-ink); color: var(--sel); border-color: transparent; }
 .hist li.g.now .toggle svg.i { color: var(--sel); }
 .past.go { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; align-items: center; min-height: 56px; padding: 8px 0; transition: background-color 150ms var(--ease); }

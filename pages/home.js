@@ -37,11 +37,10 @@ function courtView() {
   wrap.append(h("button", { class: "btn block", style: "margin-bottom:12px", disabled: !nxt, onclick: () => finishGame(null) },
     "Game done, no winner"));
   if (stopHint) wrap.append(stopHint);
-  wrap.append(h("div", { class: "row2" },
+  wrap.append(h("div", { class: "row3" },
     h("button", { class: "btn", onclick: arrivedSheet }, ic("plus"), "Arrived"),
-    h("button", { class: "btn", onclick: leftSheet }, ic("out"), "Left"),
-    h("button", { class: "btn", onclick: restSheet }, ic("pause"), "Choose who rests"),
-    h("button", { class: "btn", disabled: !st.session.undo.length, onclick: undo }, ic("undo"), "Undo")));
+    h("button", { class: "btn", onclick: restSheet }, ic("pause"), "Rest"),
+    h("button", { class: "btn", onclick: leftSheet }, ic("out"), "Left")));
   wrap.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: () => { st.tab = "games"; save(); render(); } }, "See all games", ic("right")));
   wrap.append(h("button", { class: "btn danger block", style: "margin-top:8px", onclick: () => confirmSheet(
     "End this session?", "The games and winners are saved to your history under today's date, and a backup file downloads to this phone. The roster clears, so you can pick the next players.",

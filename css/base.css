@@ -40,6 +40,8 @@ header .in > div { min-width: 0; }
 .hbtn { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 12px; border: 1px solid var(--line2); border-radius: var(--r-ctl);
   background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; transition: background-color 150ms var(--ease); }
 .hbtns { display: flex; gap: 8px; margin-left: auto; }
+.hbtn[hidden] { display: none; }
+.hbtn:disabled { opacity: .35; }
 body.landing #htitle { visibility: hidden; }
 .landing-box { min-height: calc(100dvh - 160px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; text-align: center; }
 .landing-box h1 { font-size: 32px; font-weight: 600; margin: 0; letter-spacing: -.01em; }

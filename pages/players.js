@@ -39,7 +39,7 @@ function playersView() {
       }
       if (live) {
         const row = h("div", { class: "prow" }, h("div", { class: "pnum" }, shown), h("div", { class: "pnm" }, name(i)), act);
-        list.append(swipeRow(row, () => doRemove(i), "Remove " + name(i) + " from today"));
+        list.append(swipeRow(row, (el) => doRemove(i, el), "Remove " + name(i) + " from today"));
       }
       else list.append(h("div", { class: "prow edit" }, act[0], h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act[2], act[1]));
     });

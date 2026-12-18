@@ -16,16 +16,16 @@ function doLeave(p) {
 
 /* Take a player off today completely: they leave the games and their name disappears from the
    Players list, which frees a place on the roster. Their past games and results stay. Undo brings them back. */
-function doRemove(p) {
+function doRemove(p, el) {
   const s = S(), cur = current();
   const onCourt = cur && s.status[p] === "in" && [...cur.a, ...cur.b].includes(p);
   const mark = () => { st.roster[p].gone = true; };
   const nm = name(p);
-  const fin = () => { closeSheet(); commit(s.status[p] === "in" ? ev().concat([{ t: "leave", p }]) : ev().slice(), mark); toast(nm + " is removed from today. Undo brings them back."); };
+  const fin = () => { closeSheet(); slideOut(el, () => { commit(s.status[p] === "in" ? ev().concat([{ t: "leave", p }]) : ev().slice(), mark); toast(nm + " is removed from today. Undo brings them back."); }); };
   if (!onCourt) return fin();
   openSheet(h("div", {}, h("h2", {}, nm + " is on court now"),
     h("button", { class: "btn opt", onclick: fin }, "Finish this game first", h("div", { class: "small muted" }, "They are removed after this game")),
-    h("button", { class: "btn opt", onclick: () => chooseSub(p, "leave", () => { mark(); toast(nm + " is removed from today. Undo brings them back."); }) }, "Remove now",
+    h("button", { class: "btn opt", onclick: () => chooseSub(p, "leave", () => { mark(); toast(nm + " is removed from today. Undo brings them back."); }, el) }, "Remove now",
       h("div", { class: "small muted" }, "They go straight away and someone takes their place")),
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
@@ -100,17 +100,17 @@ function restNow(p) { chooseSub(p, "sitout"); }
 
 /* Pick who takes `p`'s place in the current game. kind "sitout": p rests and returns
    later. kind "leave": p goes home. The first choice is the app's suggestion. */
-function chooseSub(p, kind, after) {
+function chooseSub(p, kind, after, el) {
   const leaving = kind === "leave";
   const cands = E.replaceCandidates(n(), ev(), p, st.settings.mode, kind);
   if (!cands.length) {
-    if (leaving) { closeSheet(); commit(ev().concat([{ t: "leave", p }]), after); return; }
+    if (leaving) { closeSheet(); slideOut(el, () => commit(ev().concat([{ t: "leave", p }]), after)); return; }
     openSheet(h("div", {}, h("h2", {}, "Nobody free to swap in"),
       h("p", { class: "muted" }, "Everyone here is already in this game, so " + name(p) + " can't rest it. Use Left if they're going home."),
       h("button", { class: "btn opt", onclick: closeSheet }, "OK")));
     return;
   }
-  const pickSub = (q) => { closeSheet(); commit(E.replacePlayer(n(), ev(), p, st.settings.mode, kind, q), after); };
+  const pickSub = (q) => { closeSheet(); slideOut(el, () => commit(E.replacePlayer(n(), ev(), p, st.settings.mode, kind, q), after)); };
   openSheet(h("div", {}, h("h2", {}, leaving ? "Who takes " + name(p) + "'s place?" : "Rest " + name(p) + " this game?"),
     h("p", { class: "muted" }, (leaving ? name(p) + " leaves now. " : name(p) + " gets the game back later. ") + "Choose who comes in. The first one is the app's suggestion, which keeps games and partners balanced."),
     cands.map((q, i) => h("button", { class: "btn opt", onclick: () => pickSub(q) }, name(q) + (i === 0 ? " (suggested)" : ""))),

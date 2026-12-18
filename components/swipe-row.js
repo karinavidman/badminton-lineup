@@ -7,7 +7,8 @@ let OPENSW = null;
 function swipeRow(row, onRemove, label) {
   const W = 76;
   let open = false, x0 = null, y0 = 0, base = 0, dx = 0, mode = 0, id = null, t0 = 0, swallow = false;
-  const btn = h("button", { class: "swdel", "aria-label": label, title: label, tabindex: "-1", onclick: () => { api.close(); onRemove(); } }, ic("trash"));
+  let wrapEl = null;
+  const btn = h("button", { class: "swdel", "aria-label": label, title: label, tabindex: "-1", onclick: () => { onRemove(wrapEl); } }, ic("trash"));
   const setX = (x, anim) => { row.style.transition = anim ? "" : "none"; row.style.transform = x ? "translateX(" + x + "px)" : ""; };
   const api = { close: () => setOpen(false) };
   const setOpen = (o) => {
@@ -35,6 +36,18 @@ function swipeRow(row, onRemove, label) {
   };
   row.addEventListener("pointerup", end); row.addEventListener("pointercancel", end);
   row.addEventListener("click", (e) => { if (swallow || open) { e.stopPropagation(); e.preventDefault(); if (open && !swallow) setOpen(false); } }, true);
-  return h("div", { class: "swrap" }, btn, row);
+  wrapEl = h("div", { class: "swrap" }, btn, row);
+  return wrapEl;
+}
+
+/* Slides a row off to the left, then folds its space away so the rows below move up. Calls done() at the end.
+   With no row, or reduced motion, it just calls done(). */
+function slideOut(el, done) {
+  if (!el || !el.isConnected || calm()) { done(); return; }
+  const row = el.querySelector(".prow"), del = el.querySelector(".swdel"), h0 = el.offsetHeight, from = getComputedStyle(row).transform;
+  el.style.overflow = "hidden";
+  row.animate([{ transform: from }, { transform: "translateX(-105%)" }], { duration: 200, easing: EASE, fill: "forwards" });
+  del.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE, fill: "forwards" });
+  el.animate([{ height: h0 + "px" }, { height: "0px", borderBottomWidth: "0px" }], { duration: 220, delay: 150, easing: EASE, fill: "both" }).finished.then(done, done);
 }
 document.addEventListener("pointerdown", (e) => { if (OPENSW && !e.target.closest(".swrap")) OPENSW.close(); });

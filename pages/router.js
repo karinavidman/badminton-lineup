@@ -23,6 +23,8 @@ function render() {
   if (ENTER) { ENTER = false; const c = v.querySelector(".court"); if (c && !calm()) c.classList.add("enter"); }
   softUpdate();
   if (REFOCUS) { REFOCUS = false; const ni = document.getElementById("newName"); if (ni) ni.focus(); }
+  const ub = document.getElementById("undoBtn");   // Undo lives in the header, in front of Settings, while a session is on
+  if (ub) { ub.hidden = !st.session; ub.disabled = !(st.session && st.session.undo.length); }
   const p = planned();
   document.getElementById("hsub").textContent = st.session
     ? "Game " + games().length + (p ? " of about " + p : "") + ", " + S().present.length + " here"

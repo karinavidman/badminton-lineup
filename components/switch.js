@@ -8,7 +8,7 @@ const sw = (on, onclick, yes, no) => {
   const el = h("button", { class: "sw", role: "switch", "aria-checked": on ? "true" : "false", onclick: () => {
     cur = !cur; el.setAttribute("aria-checked", cur ? "true" : "false"); lb.textContent = word(cur);
     clearTimeout(t);
-    if (cur !== on) t = setTimeout(() => { on = cur; onclick(); }, calm() ? 0 : 160);   // the page redraws after the slide has played
+    if (cur !== on) t = setTimeout(() => { on = cur; onclick(); }, calm() ? 0 : 260);   // the page redraws only after the slide has finished, so nothing jumps
   } }, h("span", { class: "tr" }), lb);
   return el;
 };

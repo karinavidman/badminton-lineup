@@ -21,7 +21,8 @@ function gamesView() {
   if (!st.session) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Games appear once a session starts"));
   const wrap = h("div", {}), evs = ev(), mode = st.settings.mode;
   const list = h("ol", { class: "hist" });
-  const line = (g) => h("div", { class: "vsb" }, h("div", {}, pairName(g.a)), h("div", { class: "vs" }, "vs"), h("div", {}, pairName(g.b)));
+  const side = (g, k) => (g.w === k ? h("div", {}, h("span", { class: "pill" }, ic("trophy"), pairName(g[k]))) : h("div", {}, pairName(g[k])));   // the winners get a pill with a trophy
+  const line = (g) => h("div", { class: "vsb" }, side(g, "a"), h("div", { class: "vs" }, "vs"), side(g, "b"));
   const restLine = (r, sat) => r.length ? h("div", { class: "rest muted" }, "Rest: " + r.map(name).join(", ") +
     (sat.length ? " (by request: " + sat.map(name).join(", ") + ")" : "")) : null;
   const total = games().length;
@@ -48,7 +49,7 @@ function gamesView() {
       if (now) list.append(h("li", { class: "sect" }, "Now"));
       list.append(h("li", { class: "g" + (now ? " now" : "") }, h("b", { class: "gn" }, gi + "."), h("div", { class: "gb" }, line(e), restLine(resting(e, sp), sat),
         h("div", { class: "wrow" },
-          winnerOf(e) ? h("div", { class: "win-line" }, ic("trophy"), "Won by " + pairName(winnerOf(e))) : h("span", { class: "small muted" }, "No winner recorded"),
+          winnerOf(e) ? null : h("span", { class: "small muted" }, "No winner recorded"),
           h("button", { class: "toggle", onclick: () => editWinner(i) }, winnerOf(e) ? "Change" : "Set winner")),
         E.isGoodStop(sp) ? h("div", { class: "gs" }, ic("check"), "Good stop") : null)));
     }
