@@ -22,7 +22,7 @@ function startCard() {
   if (!names.length) card.append(h("p", { class: "muted" }, "No saved players yet. Add a name below."));
   names.forEach((nm) => {
     const i = rosterIdx(nm), on = i >= 0;
-    const cb = h("input", { type: "checkbox", checked: on, disabled: !on && full, onchange: (e) => { const want = e.target.checked; setTimeout(() => (want ? rosterAdd(nm) : rosterDrop(nm)), calm() ? 0 : 140); } });
+    const cb = h("input", { type: "checkbox", checked: on, onchange: (e) => { const want = e.target.checked; if (want && full) { e.target.checked = false; toast("Only " + MAXP + " players can play. Untick someone first.", 3600); return; } setTimeout(() => (want ? rosterAdd(nm) : rosterDrop(nm)), calm() ? 0 : 140); } });
     card.append(h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)), on ? h("span", { class: "pri" }, "#" + (i + 1)) : null));
   });
   card.append(h("div", { class: "row2", style: "margin-top:12px;grid-template-columns:1fr auto" }, input, h("button", { class: "btn", onclick: add }, ic("plus"), "Add")),

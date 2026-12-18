@@ -23,14 +23,11 @@ function courtView() {
   if (cur) {
     const r = resting(cur, s);
     wrap.append(h("div", { class: "now" },
-      h("p", { class: "label" }, "Now playing, game " + games().length),
       h("div", { class: "courtrow" }, courtEl(cur, restNow),
         h("div", { class: "winside" },
           h("button", { class: "win a", "aria-label": name(cur.a[0]) + " and " + name(cur.a[1]) + " won", onclick: () => finishGame("a") }, h("span", { class: "dot" }), ic("trophy"), "Won"),
-          h("div", { class: "gap" }),
           h("button", { class: "win b", "aria-label": name(cur.b[0]) + " and " + name(cur.b[1]) + " won", onclick: () => finishGame("b") }, h("span", { class: "dot" }), ic("trophy"), "Won"),
-          h("button", { class: "nowin", "aria-label": "Game done, no winner", disabled: !nxt, onclick: () => finishGame(null) }, "No winner"))),
-      h("p", { class: "small muted", style: "margin:8px 0 0" }, "Tap Won beside the winning side. Tap a name to rest them from this game"),
+          h("button", { class: "nowin", "aria-label": "Game done, no winner", disabled: !nxt, onclick: () => finishGame(null) }, "No Winner"))),
       s.sitout.size ? h("div", { class: "sitnote" }, ic("pause"), "Sitting out by request: " + [...s.sitout].map(name).join(", ")) : null,
       r.length ? h("div", { style: "margin-top:16px" }, h("p", { class: "label" }, "Resting"),
         h("div", { class: "chips" }, r.map((p) => h("span", { class: "chip", "data-p": p }, name(p))))) : null));

@@ -6,7 +6,7 @@ const KEY = "badmintonLineup.v1";
 
 const MAXP = 10;
 
-const APP_VERSION = "v26.2"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v27"; // keep in step with VERSION in sw.js
 
 let st = load() || {
   roster: [],

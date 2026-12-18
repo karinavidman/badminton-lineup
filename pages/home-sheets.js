@@ -58,42 +58,16 @@ function arrivedSheet() {
 /* Rest a player from the game on screen: they come off, the fairest resting
    player takes their exact spot, the other three stay. They remain present,
    so they get the game back later. */
-/* Choose who rests. The app's suggestion is always shown first, but any choice works.
-   "This game": take someone off the court and pick who comes in.
-   "Next game": mark who sits out the game after this one. */
+/* Choose who rests: tap a player on court and they are replaced. Whether the app picks
+   the replacement or you do is the "Resting" switch in Settings. */
 function restSheet() {
   const cur = current();
   if (!cur) return;
-  let mode = "now";
-  const body = h("div", {});
-  const draw = () => {
-    const s = S();
-    const on = [...cur.a, ...cur.b];
-    const parts = [h("h2", {}, "Choose who rests"),
-      segCtl("rest", [["now", "This game"], ["next", "Next game"]], mode, (k) => { mode = k; draw(); }, "grid-template-columns:1fr 1fr;margin-bottom:12px")];
-    if (mode === "now") {
-      const rest = resting(cur, s);
-      parts.push(h("p", { class: "small muted" }, rest.length
-        ? "The app suggests " + rest.map(name).join(" and ") + " rest this game, to keep games and partners balanced. To pick someone else, tap the player who wants to rest."
-        : "Everyone here is on court this game."),
-        on.map((p) => h("button", { class: "btn opt", onclick: () => restNow(p) }, name(p))));
-    } else {
-      const nxt = E.nextGame(n(), ev(), st.settings.mode, planned(), null, rat());
-      const sug = nxt ? s.present.filter((p) => !nxt.a.includes(p) && !nxt.b.includes(p)) : [];
-      parts.push(h("p", { class: "small muted" }, (nxt && sug.length ? "The app suggests " + sug.map(name).join(" and ") + " rest next game. " : "") +
-        "Switch someone on to make them sit out the next game. They get that game back later."));
-      s.present.forEach((p) => {
-        const rests = s.sitout.has(p), blocked = !rests && s.avail.length <= 4;
-        parts.push(h("div", { class: "wrow" }, h("span", {}, name(p)),
-          h("div", { style: blocked ? "opacity:.4;pointer-events:none" : "" }, sw(rests, () => { commit(ev().concat([{ t: rests ? "sitin" : "sitout", p }])); draw(); }, "Rests", "Plays"))));
-      });
-      if (s.avail.length <= 4) parts.push(h("p", { class: "small muted" }, "Only 4 are free to play, so nobody else can sit out."));
-    }
-    parts.push(h("button", { class: "btn opt", onclick: closeSheet }, "Done"));
-    body.replaceChildren(...parts.flat());
-  };
-  draw();
-  openSheet(body);
+  openSheet(h("div", {},
+    h("h2", {}, "Who is resting?"),
+    h("p", { class: "small muted" }, "Tap the player who wants to rest this game. They get the game back later."),
+    [...cur.a, ...cur.b].map((p) => h("button", { class: "btn opt", onclick: () => { closeSheet(); restNow(p); } }, name(p))),
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
 
 function restNow(p) { chooseSub(p, "sitout"); }
@@ -111,6 +85,7 @@ function chooseSub(p, kind, after, el) {
     return;
   }
   const pickSub = (q) => { closeSheet(); slideOut(el, () => commit(E.replacePlayer(n(), ev(), p, st.settings.mode, kind, q), after)); };
+  if (!leaving && st.settings.autoSub !== false) { pickSub(cands[0]); toast(name(cands[0]) + " takes " + name(p) + "'s place. Undo reverses it."); return; }
   openSheet(h("div", {}, h("h2", {}, leaving ? "Who takes " + name(p) + "'s place?" : "Rest " + name(p) + " this game?"),
     h("p", { class: "muted" }, (leaving ? name(p) + " leaves now. " : name(p) + " gets the game back later. ") + "Choose who comes in. The first one is the app's suggestion, which keeps games and partners balanced."),
     cands.map((q, i) => h("button", { class: "btn opt", onclick: () => pickSub(q) }, name(q) + (i === 0 ? " (suggested)" : ""))),
