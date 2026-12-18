@@ -1,0 +1,14 @@
+.rank td:first-child, .rank th:first-child { width: 28px; color: var(--ink3); }
+.rank tr.top td { font-weight: 600; }
+.rank tr.top td:first-child { color: var(--accent); }
+.rank td.nm2, .log td.nm2, .log th:nth-child(n+2) { text-align: left; }
+td.nm2 { overflow-wrap: anywhere; }
+.rank th:nth-child(2) { text-align: left; }
+.best { display: grid; gap: 8px; margin-bottom: 12px; }
+.best .card { margin: 0; display: flex; align-items: flex-start; gap: 12px; }
+.best .card > div { min-width: 0; overflow-wrap: anywhere; }
+.best svg.i { width: 22px; height: 22px; color: var(--accent); margin-top: 3px; }
+.best .v { font-size: 22px; font-weight: 600; line-height: 1.25; }
+.best .l { font-size: 14px; color: var(--ink3); }
+.win-line { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--accent); }
+.win-line svg.i { width: 16px; height: 16px; }

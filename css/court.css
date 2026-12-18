@@ -1,0 +1,58 @@
+/* court: the one bold element. Players slide between spots when a game changes. */
+.now { margin-bottom: 16px; }
+.now .label { display: flex; justify-content: space-between; }
+.court { --svc: 22%; position: relative; display: grid; grid-template-rows: 1fr auto 1fr; background: var(--court);
+  border: 2px solid var(--cline); border-radius: 4px; box-shadow: 0 0 0 10px var(--court); margin: 10px; }
+.half { position: relative; display: block; min-height: 176px; }
+.half.a { background: linear-gradient(var(--cline), var(--cline)) 0 calc(100% - var(--svc)) / 100% 2px no-repeat; }
+.half.b { background: linear-gradient(var(--cline), var(--cline)) 0 var(--svc) / 100% 2px no-repeat; }
+.half::before { content: ""; position: absolute; left: 50%; top: 0; bottom: var(--svc); border-left: 2px solid var(--cline); transform: translateX(-1px); }
+.half.b::before { top: var(--svc); bottom: 0; }
+.half::after { content: ""; position: absolute; left: 7%; right: 7%; top: 0; bottom: 0; border-left: 2px solid var(--cline); border-right: 2px solid var(--cline); pointer-events: none; }
+.net { height: 3px; background: var(--cline); }
+.courtrow { display: grid; grid-template-columns: minmax(0, 1fr) 72px; align-items: stretch; }
+.winside { display: grid; grid-template-rows: 1fr 3px 1fr; margin: 10px 0; padding: 2px 0; }
+.winside .gap { }
+.win { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin: 0 0 0 4px; padding: 8px 4px;
+  background: var(--card); border: 1px solid var(--line2); border-radius: var(--r-ctl); font-size: 13px; font-weight: 500; color: var(--ink);
+  transition: background-color 150ms var(--ease), transform 120ms var(--ease); }
+.win svg.i { width: 22px; height: 22px; color: var(--accent); }
+.win .dot { width: 10px; height: 10px; border-radius: 50%; }
+.win.a .dot { background: var(--a); } .win.b .dot { background: var(--b); }
+.win:active { transform: scale(.96); background: var(--raised); }
+/* each player sits in the middle of their own box: between the side line and the centre line, and between the back line and the service line */
+.ghostwrap { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.team .pname { position: absolute; top: 0; bottom: var(--svc); width: 43%; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 72px; padding: 8px 2px; background: none; border: 0; font: inherit; font-size: 20px; font-weight: 600; line-height: 1.2;
+  text-align: center; color: #fff; transition: transform 120ms var(--ease), opacity 120ms var(--ease); -webkit-touch-callout: none; user-select: none; }
+.half.b .pname { top: var(--svc); bottom: 0; }
+.team .pname:nth-child(1) { left: 7%; }
+.team .pname:nth-child(2) { left: 50%; }
+.team .nm { background: var(--court); padding: 2px 4px; border-radius: 6px; overflow-wrap: break-word; text-wrap: balance; max-width: 100%; }
+.team .nm.md { font-size: 18px; }
+.team .nm.lg { font-size: 15px; }
+.team .nm.xl { font-size: 14px; }
+.team .nm.xxl { font-size: 12px; overflow-wrap: anywhere; hyphens: auto; }
+.team .pname:active { transform: scale(.96); opacity: .75; }
+.team .dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 3px var(--court); }
+.team.a .dot { background: #7ee0c8; }
+.team.b .dot { background: #fbbf24; }
+.court.enter { animation: courtIn 260ms var(--ease) both; }
+.court.enter .pname { animation: nameIn 260ms var(--ease) both; }
+.court.enter .half.a .pname:nth-child(1) { animation-delay: 60ms; }
+.court.enter .half.a .pname:nth-child(2) { animation-delay: 100ms; }
+.court.enter .half.b .pname:nth-child(1) { animation-delay: 140ms; }
+.court.enter .half.b .pname:nth-child(2) { animation-delay: 180ms; }
+.fadein { transition: opacity 120ms ease-out; }
+@starting-style { .fadein { opacity: 0; } }
+@keyframes courtIn { from { opacity: 0; transform: scale(.97); } }
+@keyframes nameIn { from { opacity: 0; transform: translateY(8px) scale(.95); } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { position: relative; background: var(--raised); border-radius: 8px; padding: 4px 12px; font-size: 14px; font-weight: 500; }
+.next-line { font-size: 18px; font-weight: 500; }
+.next-line .x { color: var(--ink3); font-weight: 400; font-size: 14px; padding: 0 8px; }
+.hint { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink3); margin: 0 0 12px; }
+.hint.ok { color: var(--accent); font-weight: 500; }
+.banner { border-radius: var(--r-ctl); padding: 12px 16px; font-size: 14px; margin-bottom: 12px; }
+.banner.warn { background: var(--neg-soft); color: var(--neg); font-weight: 500; }
+.sitnote { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 8px; color: var(--b); font-weight: 500; }

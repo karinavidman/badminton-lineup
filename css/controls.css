@@ -1,0 +1,19 @@
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; margin-bottom: 12px; }
+.label { font-size: 14px; font-weight: 500; color: var(--ink3); margin: 0 0 8px; }
+h2 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+.muted { color: var(--ink3); }
+.small { font-size: 14px; }
+button { font: inherit; cursor: pointer; color: inherit; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 1px solid var(--line2); background: var(--card);
+  color: var(--ink); border-radius: var(--r-ctl); padding: 8px 16px; font-weight: 500;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 150ms var(--ease), opacity 150ms var(--ease); }
+.btn svg.i { color: var(--ink2); }
+.btn:active { transform: scale(.97); background: var(--raised); }
+.btn.primary { background: var(--sel); border-color: var(--sel); color: var(--sel-ink); font-size: 18px; font-weight: 600; min-height: 56px; width: 100%; margin-bottom: 12px; }
+.btn.primary:active { background: var(--sel); opacity: .88; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.danger { color: var(--neg); }
+.btn.block { width: 100%; }
+.row2 .btn { padding: 8px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

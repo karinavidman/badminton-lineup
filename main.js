@@ -1,0 +1,9 @@
+"use strict";
+const TABS = { court: "Home", games: "Games", results: "Leaderboard", players: "Players", stats: "Stats" };
+document.querySelectorAll("nav button").forEach((b) => {
+  b.append(ic(b.dataset.tab === "court" ? "home" : b.dataset.tab), TABS[b.dataset.tab]);
+});
+{ const gb = document.getElementById("setBtn"); gb.append(ic("gear")); gb.addEventListener("click", settingsSheet); }
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => { LSESS = null; st.tab = b.dataset.tab; save(); render(); }));
+render();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");

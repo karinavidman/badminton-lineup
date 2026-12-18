@@ -1,0 +1,39 @@
+"use strict";
+let LSESS = null;   // Leaderboard: the session page being viewed (a history id, or "now")
+
+let PICK = 0;   // start flow: 0 = landing ("Start Now"), 1 = choosing players, 2 = playing order
+
+let REFOCUS = false;
+
+function render() {
+  if (!st.session) st.tab = "players";   // before a session there is only the start page
+  document.body.classList.toggle("start", !st.session);
+  document.body.classList.toggle("landing", !st.session && !PICK);
+  document.querySelectorAll("nav button").forEach((b) => { const on = b.dataset.tab === st.tab; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  placePill();
+  const v = document.getElementById("view");
+  const before = FLIP && st.tab === "court" && lastTab === "court" ? snap() : null;
+  const tabChanged = lastTab !== null && lastTab !== st.tab;
+  FLIP = false; lastTab = st.tab;
+  v.replaceChildren(st.tab === "court" ? courtView() : st.tab === "games" ? gamesView() : st.tab === "results" ? resultsView() : st.tab === "stats" ? statsView() : playersView());
+  if (before) flip(before);
+  if (POST) { const f = POST; POST = null; if (!calm()) f(); }
+  if (tabChanged && !calm() && v.firstChild) v.firstChild.classList.add("fadein");
+  if (ENTER) { ENTER = false; const c = v.querySelector(".court"); if (c && !calm()) c.classList.add("enter"); }
+  softUpdate();
+  if (REFOCUS) { REFOCUS = false; const ni = document.getElementById("newName"); if (ni) ni.focus(); }
+  const p = planned();
+  document.getElementById("hsub").textContent = st.session
+    ? "Game " + games().length + (p ? " of about " + p : "") + ", " + S().present.length + " here"
+    : PICK ? (PICK === 2 ? "Set the playing order" : "Pick who is coming") : "";
+}
+
+/* The Start button text follows how many players are switched on. */
+function softUpdate() {
+  const b = document.getElementById("startBtn");
+  if (b) {
+    const here = st.roster.filter((r) => r.here).length;
+    b.disabled = here < 4;
+    b.textContent = here >= 4 ? "Start matchups (" + here + " here)" : "Need 4 players here to start";
+  }
+}

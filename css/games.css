@@ -1,0 +1,25 @@
+.hist { list-style: none; padding: 0; margin: 0; }
+.hist li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.hist li.ev { display: flex; align-items: center; gap: 8px; color: var(--ink3); font-size: 14px; padding: 4px 0; }
+.hist li.ev svg.i { width: 16px; height: 16px; }
+.hist li.sect { font-size: 14px; font-weight: 500; color: var(--ink3); padding: 16px 0 4px; border-bottom: 0; }
+.hist li.now { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; border-bottom: 0; }
+.hist li.plan { color: var(--ink3); }
+.hist li.plan b { color: var(--ink); font-weight: 500; }
+.hist li.g { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; }
+.hist .gn { font-weight: 600; }
+.hist .vsb { line-height: 1.4; text-align: center; }
+.hist .gb .rest { font-size: 12px; text-align: center; margin-top: 2px; }
+.hist .vsb .vs { font-size: 13px; color: var(--ink3); padding: 1px 0; }
+.hist .gb { min-width: 0; }
+.hist li.g.now { background: var(--sel); color: var(--sel-ink); border-radius: 16px; padding: 14px 8px; margin: 8px 0; border-bottom: 0; box-shadow: 0 8px 20px var(--pill-glow); }
+.hist li.g.now .vs, .hist li.g.now .rest, .hist li.g.now .muted { color: color-mix(in srgb, var(--sel-ink) 78%, transparent); }
+.hist li.g.now .win-line, .hist li.g.now .gs { color: var(--sel-ink); }
+.hist li.g.now .toggle { background: var(--sel-ink); color: var(--sel); border-color: transparent; }
+.hist li.g.now .toggle svg.i { color: var(--sel); }
+.past.go { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; align-items: center; min-height: 56px; padding: 8px 0; transition: background-color 150ms var(--ease); }
+.past.go:last-child { border-bottom: 0; }
+.past.go:active { background: var(--raised); }
+.past.go svg.i { color: var(--ink3); flex: none; }
+.hist .gs { display: flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 500; font-size: 14px; }
+.hist .gs svg.i { width: 16px; height: 16px; }

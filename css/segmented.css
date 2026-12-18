@@ -1,0 +1,5 @@
+.seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--raised); border-radius: 12px; }
+.segpill { position: absolute; left: 0; top: 0; width: 0; height: 0; background: var(--sel); border-radius: 8px; pointer-events: none;
+  transition: transform 220ms var(--ease), width 220ms var(--ease); }
+.seg button { position: relative; z-index: 1; border: 0; background: none; color: var(--ink3); min-height: 44px; border-radius: 8px; font-weight: 500; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+.seg button.on { color: var(--sel-ink); }

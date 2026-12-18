@@ -1,0 +1,6 @@
+/* pull down to refresh */
+#ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 8px); z-index: 30; width: 40px; height: 40px; border-radius: 50%; background: var(--card); border: 1px solid var(--line2);
+  box-shadow: 0 6px 16px rgba(0,0,0,.18); display: grid; place-items: center; opacity: 0; pointer-events: none; transform: translate(-50%, -64px); }
+#ptr svg.i { color: var(--accent); width: 20px; height: 20px; }
+#ptr.spin svg.i { animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

@@ -1,0 +1,14 @@
+/* Floating tab bar: one rounded panel with a soft rim, a light top edge and a deep shadow. All five tabs are the same size. */
+nav { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; width: calc(100% - 24px); max-width: 536px;
+  display: flex; align-items: stretch; padding: 5.5px 6px; gap: 2px; z-index: 5; transform: translate3d(-50%,0,0); touch-action: none;
+  background: linear-gradient(180deg, var(--nav-glow), rgba(255,255,255,0) 60%), var(--navbg); border: 1px solid var(--nav-edge); border-radius: 26px;
+  box-shadow: inset 0 1px 0 var(--nav-hl), 0 14px 32px var(--nav-sh), 0 2px 6px rgba(0,0,0,.12); }
+nav #pill { position: absolute; left: 0; top: 0; width: 0; height: 0; background: var(--sel); border-radius: 18px; pointer-events: none; z-index: 0; box-shadow: 0 4px 14px var(--pill-glow);
+  transition: transform 220ms var(--ease), width 220ms var(--ease); }
+nav #pill.init { transition: none; }
+nav button { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; background: none; border: 0; padding: 6.5px 6px; font-size: 12px; font-weight: 500; color: var(--ink3); border-radius: 18px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; transition: color 160ms var(--ease) 40ms, transform 120ms var(--ease); }
+nav button:active { transform: scale(.96); }
+nav button svg.i { width: 22px; height: 22px; }
+nav button.on { color: var(--sel-ink); }
+@media (max-width: 359px) { nav button { padding: 6.5px 4px; } nav { padding-left: 4px; padding-right: 4px; gap: 0; } }
