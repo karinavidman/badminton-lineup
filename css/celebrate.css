@@ -1,0 +1,11 @@
+/* Job: The end of session pop up: confetti and the MVP cards. */
+.celebrate { position: relative; overflow: hidden; text-align: center; }
+.celebrate > * { position: relative; z-index: 1; }
+.celebrate .confetti { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.celebrate .confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: confetti 2400ms var(--ease) forwards; }
+@keyframes confetti { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(360px) rotate(var(--spin)); } }
+@media (prefers-reduced-motion: reduce) { .celebrate .confetti { display: none; } }
+.mvp { display: flex; align-items: center; gap: 16px; text-align: left; background: var(--accent-soft); border-radius: 16px; padding: 16px; margin-top: 12px; }
+.mvp svg.i { width: 32px; height: 32px; color: var(--accent); }
+.mvp .l { font-size: 13px; color: var(--ink3); }
+.mvp .v { font-size: 22px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }

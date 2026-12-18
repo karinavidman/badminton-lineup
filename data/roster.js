@@ -2,14 +2,6 @@
 // Job: Changing who is on the roster: find, count, add, drop, reorder, walk-ins, batch changes.
 function move(i, d) { const r = st.roster; [r[i], r[i + d]] = [r[i + d], r[i]]; save(); render(); }
 
-/* A player who turns up mid-session: bottom of the priority list, next game. */
-function addWalkIn(nm) {
-  st.session.undo.push(JSON.stringify({ events: st.session.events, roster: st.roster }));
-  st.roster = st.roster.concat([{ name: nm, here: true }]);
-  st.session.events = ev().concat([{ t: "arrive", p: st.roster.length - 1 }]);
-  rememberName(nm); FLIP = true; save(); render();
-}
-
 const rosterIdx = (nm) => st.roster.findIndex((r) => !r.gone && lc(r.name) === lc(nm));
 
 const rosterCount = () => st.roster.filter((r) => r.name.trim() && !r.gone).length;

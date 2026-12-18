@@ -9,6 +9,31 @@ function rankRows(map) {
   return rows;
 }
 
+/* Count wins for every player and every pair across a list of decided games. Best first. */
+function tally(decided) {
+  const players = new Map(), pairs = new Map();
+  const bump = (map, key, label, won) => {
+    const r = map.get(key) || { label, order: map.size, won: 0, played: 0 };
+    r.played++; if (won) r.won++; map.set(key, r);
+  };
+  decided.forEach((g) => ["a", "b"].forEach((side) => {
+    const pr = g[side], won = g.w === side;
+    pr.forEach((q) => bump(players, lc(q), q, won));
+    const srt = pr.slice().sort((x, y) => lc(x).localeCompare(lc(y)));
+    bump(pairs, srt.map(lc).join("|"), srt[0] + " & " + srt[1], won);
+  }));
+  return { pl: rankRows(players), pa: rankRows(pairs) };
+}
+
+/* Today's MVP (the one player with the most wins) and best pair, or null if no game had a winner.
+   Ties are settled by win rate, then by roster order. */
+function sessionMvps() {
+  const decided = decidedGames("today");
+  if (!decided.length) return null;
+  const t = tally(decided);
+  return { player: t.pl[0], pair: t.pa[0], games: decided.length };
+}
+
 /* Player strength, worked out fresh each time from every decided game, in
    order: past sessions, then today. A simple team Elo (everyone starts at
    1500, a win over a stronger side moves you more). Keyed by name, so it

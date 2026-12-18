@@ -30,20 +30,6 @@ function doRemove(p, el) {
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
 
-function walkIn() {
-  const input = h("input", { type: "text", placeholder: "Name", maxlength: 20 });
-  openSheet(h("div", {}, h("h2", {}, "Add walk-in player"),
-    h("p", { class: "small muted" }, "They go to the bottom of the priority list and join the next game"), input,
-    h("div", { class: "row2", style: "margin-top:16px" },
-      h("button", { class: "btn", onclick: closeSheet }, "Cancel"),
-      h("button", { class: "btn", style: "background:var(--sel);border-color:var(--sel);color:var(--sel-ink)", onclick: () => {
-        const nm = input.value.trim();
-        if (!nm || rosterIdx(nm) >= 0) { input.focus(); input.style.borderColor = "var(--neg)"; return; }
-        addWalkIn(nm); closeSheet();
-      } }, "Add"))));
-  setTimeout(() => input.focus(), 50);
-}
-
 function arrivedSheet() {
   const s = S();
   const waiting = st.roster.map((r, p) => p).filter((p) => s.status[p] !== "in" && !st.roster[p].gone);
@@ -51,7 +37,7 @@ function arrivedSheet() {
     h("p", { class: "small muted" }, "They play in the very next game"),
     waiting.length ? waiting.map((p) => h("button", { class: "btn opt", onclick: () => doArrive(p) },
       name(p), h("span", { class: "small muted" }, s.status[p] === "left" ? "  (coming back)" : ""))) : h("p", { class: "muted" }, "Everyone on the roster is here"),
-    rosterCount() < MAXP ? h("button", { class: "btn opt", onclick: () => { closeSheet(); walkIn(); } }, "Someone not on the roster") : null,
+    h("button", { class: "btn opt", onclick: () => { closeSheet(); savedSheet(); } }, "Someone not on the roster"),
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
 

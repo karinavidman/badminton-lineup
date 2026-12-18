@@ -1,5 +1,6 @@
 "use strict";
 // Job: Draws the current tab, keeps the header text, tracks which screen or step is showing.
+let GAMESPOS = null;   // Games tab: where you were when you left, and which game was current then
 let GAMESCLICK = false;   // the Games tab button was tapped (even when Games was already open)
 let LSESS = null;   // Leaderboard: the session page being viewed (a history id, or "now")
 
@@ -16,6 +17,7 @@ function render() {
   const v = document.getElementById("view");
   const before = FLIP && st.tab === "court" && lastTab === "court" ? snap() : null;
   const tabChanged = lastTab !== null && lastTab !== st.tab;
+  if (tabChanged && lastTab === "games") GAMESPOS = { y: window.scrollY, g: games().length };
   FLIP = false; lastTab = st.tab;
   v.replaceChildren(st.tab === "court" ? courtView() : st.tab === "games" ? gamesView() : st.tab === "results" ? resultsView() : st.tab === "stats" ? statsView() : playersView());
   if (before) flip(before);
@@ -23,7 +25,8 @@ function render() {
   if (tabChanged && !calm() && v.firstChild) v.firstChild.classList.add("fadein");
   if (ENTER) { ENTER = false; const c = v.querySelector(".court"); if (c && !calm()) c.classList.add("enter"); }
   softUpdate();
-  if (st.tab === "games" && (tabChanged || GAMESCLICK)) requestAnimationFrame(scrollToCurrentGame);
+  if (st.tab === "games" && tabChanged && GAMESPOS && GAMESPOS.g === games().length) { const y = GAMESPOS.y; requestAnimationFrame(() => window.scrollTo(0, y)); }   // already scrolled here once: stay put
+  else if (st.tab === "games" && (tabChanged || GAMESCLICK)) requestAnimationFrame(scrollToCurrentGame);
   GAMESCLICK = false;
   if (REFOCUS) { REFOCUS = false; const ni = document.getElementById("newName"); if (ni) ni.focus(); }
   const ub = document.getElementById("undoBtn");   // Undo lives in the header, in front of Settings, while a session is on

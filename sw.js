@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION (and APP_VERSION in index.html) on every update.
-const VERSION = "lineup-v27.1";
+const VERSION = "lineup-v28";
 const FILES = [
   "./",
   "index.html",
@@ -10,6 +10,7 @@ const FILES = [
   "icon-512.png",
   "geist.woff2",
   "css/base.css",
+  "css/celebrate.css",
   "css/controls.css",
   "css/court.css",
   "css/feedback.css",
@@ -37,6 +38,7 @@ const FILES = [
   "data/saved-names.js",
   "data/session.js",
   "data/state.js",
+  "components/celebrate.js",
   "components/court.js",
   "components/dom.js",
   "components/drag-row.js",

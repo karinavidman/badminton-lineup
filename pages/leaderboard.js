@@ -10,18 +10,7 @@ function resultsView() {
   const decided = decidedGames(scope);
   if (!decided.length) { wrap.append(h("div", { class: "card empty" }, h("h2", {}, "No winners yet"),
     h("p", { class: "muted" }, "On the Home tab, tap Won beside the side that won. Rankings appear here"))); return wrap; }
-  const players = new Map(), pairs = new Map();
-  const bump = (map, key, label, won) => {
-    const r = map.get(key) || { label, order: map.size, won: 0, played: 0 };
-    r.played++; if (won) r.won++; map.set(key, r);
-  };
-  decided.forEach((g) => ["a", "b"].forEach((side) => {
-    const pr = g[side], won = g.w === side;
-    pr.forEach((q) => bump(players, lc(q), q, won));
-    const srt = pr.slice().sort((x, y) => lc(x).localeCompare(lc(y)));
-    bump(pairs, srt.map(lc).join("|"), srt[0] + " & " + srt[1], won);
-  }));
-  const pl = rankRows(players), pa = rankRows(pairs);
+  const { pl, pa } = tally(decided);
   const table = (rows, head) => h("table", { class: "rank" },
     h("tr", {}, h("th", {}, "#"), h("th", {}, head), h("th", {}, "Won"), h("th", {}, "Played"), h("th", {}, "Win %")),
     rows.map((r) => h("tr", { class: r.rank === 1 ? "top" : "" }, h("td", {}, r.rank), h("td", { class: "nm2" }, r.label),
