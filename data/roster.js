@@ -6,6 +6,16 @@ const rosterIdx = (nm) => st.roster.findIndex((r) => !r.gone && lc(r.name) === l
 
 const rosterCount = () => st.roster.filter((r) => r.name.trim() && !r.gone).length;
 
+/* Setup only: switch a player here or not here. Not here goes to the very bottom of the order,
+   and coming back puts them just below the players who are here. */
+function toggleHere(i) {
+  const r = st.roster[i];
+  r.here = !r.here;
+  st.roster.splice(i, 1);
+  st.roster.splice(r.here ? st.roster.filter((x) => x.here).length : st.roster.length, 0, r);
+  save(); render();
+}
+
 /* Setup only: put a saved player at the end of the roster (priority = tick order). */
 function rosterAdd(nm) {
   if (rosterIdx(nm) >= 0 || rosterCount() >= MAXP) return false;

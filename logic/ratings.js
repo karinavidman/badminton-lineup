@@ -25,6 +25,15 @@ function tally(decided) {
   return { pl: rankRows(players), pa: rankRows(pairs) };
 }
 
+/* This session's MVP (the one player with the most wins) and best pair, or null if no game had a winner.
+   Ties go to win rate, then roster order. */
+function sessionMvps() {
+  const decided = decidedGames("today");
+  if (!decided.length) return null;
+  const t = tally(decided);
+  return { player: t.pl[0], pair: t.pa[0] };
+}
+
 /* One row per calendar week (Monday to Sunday) that had a game with a winner, newest first.
    Every session that starts in that week counts, today's included. Each row has the one MVP
    player and the one best pair. Ties go to win rate, then roster order. */

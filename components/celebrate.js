@@ -1,6 +1,6 @@
 "use strict";
 // Job: The end of session pop up: confetti, the MVP and the best pair.
-/* Shown after End session. `m` is a row from weeklyMvps(). */
+/* Shown after End session. `m` comes from sessionMvps(). */
 function celebrate(m) {
   const colors = ["var(--accent)", "var(--a)", "var(--b)", "#f472b6", "#60a5fa"];
   const bits = [];

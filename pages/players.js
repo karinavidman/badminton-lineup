@@ -17,7 +17,7 @@ function playersView() {
       h("h2", {}, live ? "Players" : "Playing order"),
       h("p", { class: "small muted", style: "margin-top:-4px" }, live
         ? "Switch a player on when they arrive and off when they leave. Swipe a name left to remove them from today completely. Order is locked during a session."
-        : "Drag the handle to reorder. The top has the most priority: they start first and get any extra game. Switch off anyone who is coming but has not arrived yet."));
+        : "Drag the handle to reorder. The top has the most priority: they start first and get any extra game. Switch off anyone who is coming but has not arrived yet. They move to the bottom."));
     let shown = 0;
     st.roster.forEach((r, i) => {
       if (live && r.gone) return;
@@ -31,7 +31,7 @@ function playersView() {
                 e.preventDefault(); move(i, d);
                 const g = document.querySelectorAll(".grip")[i + d]; if (g) g.focus();
               } }, ic("grip")),
-          h("div", { class: "pact" }, sw(r.here, () => { r.here = !r.here; save(); render(); })),
+          h("div", { class: "pact" }, sw(r.here, () => toggleHere(i))),
           h("button", { class: "icon rm", title: "Remove", "aria-label": "Remove " + r.name, onclick: () => rosterDrop(r.name) }, ic("x"))];
       } else {
         const stt = s.status[i];

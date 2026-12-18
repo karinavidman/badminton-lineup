@@ -5,15 +5,14 @@ const lastEnded = () => st.history.reduce((m, x) => Math.max(m, x.ended || 0), 0
 const needsBackup = () => st.history.length > 0 && (!st.lastBackup || st.lastBackup < lastEnded());
 
 function endSession() {
-  const s = st.session, hadWinner = decidedGames("today").length > 0;
+  const s = st.session, mvps = sessionMvps();   // worked out before the session is cleared
   GAMESPOS = null;
   if (games().length) {
     st.history.push({ id: s.startedAt, date: new Date(s.startedAt).toISOString(), ended: Date.now(),
       names: st.roster.map((r, i) => r.name.trim() || "#" + (i + 1)), events: s.events });
   }
   PICK = 0; st.session = null; st.roster = []; st.tab = "players"; save(); render();
-  const wk = hadWinner ? weeklyMvps()[0] : null;   // the week this session belongs to, now that it is in the history
-  if (wk) celebrate(wk);
+  if (mvps) celebrate(mvps);
   if (st.history.length && st.settings.autoBackup !== false) backup(true);   // file saved automatically when a session ends (Settings can turn this off)
 }
 
