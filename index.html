@@ -58,29 +58,31 @@
   .hbtn svg.i { color: var(--accent); }
   header h1 { font-size: 16px; margin: 0; font-weight: 600; }
   header .sub { font-size: 14px; color: var(--ink3); }
-  main { padding: 16px 16px calc(104px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
-  nav { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; background: var(--card); border-top: 1px solid var(--line);
-    display: flex; align-items: stretch; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); gap: 2px; z-index: 5; transform: translateZ(0); touch-action: none; }
-  nav #pill { position: absolute; left: 0; top: 0; width: 0; height: 0; background: var(--accent); border-radius: 12px; pointer-events: none; z-index: 0;
-    transition: transform 300ms var(--ease), width 300ms var(--ease), opacity 250ms var(--ease); }
+  main { padding: 16px 16px calc(112px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+  /* Floating tab bar: a rounded island inset from the edges. Match-Up is a round button
+     that stands up out of the top of the bar. The green box slides under the other tabs. */
+  nav { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; width: calc(100% - 24px); max-width: 536px; background: var(--card);
+    border: 1px solid var(--line2); border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.08);
+    display: flex; align-items: stretch; padding: 4px; gap: 2px; z-index: 5; transform: translate3d(-50%,0,0); touch-action: none; }
+  nav #pill { position: absolute; left: 0; top: 0; width: 0; height: 0; background: var(--accent); border-radius: 20px; pointer-events: none; z-index: 0;
+    transition: transform 300ms var(--ease), width 300ms var(--ease), opacity 220ms var(--ease); }
   nav #pill.init { transition: none; }
-  nav button { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; background: none; border: 0; min-height: 52px; padding: 6px 8px; font-size: 11px; font-weight: 500; color: var(--ink3); border-radius: 12px;
+  nav #pill.hide { opacity: 0; }
+  nav button { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; background: none; border: 0; min-height: 52px; padding: 6px 8px; font-size: 11px; font-weight: 500; color: var(--ink3); border-radius: 20px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: color 200ms var(--ease); }
   nav button svg.i { width: 20px; height: 20px; }
   nav button.on { color: var(--accent-ink); }
   nav button { white-space: nowrap; }
   @media (max-width: 359px) { nav button { padding: 6px 5px; } nav { padding-left: 2px; padding-right: 2px; gap: 0; } }
-  /* Match-Up: a round tab rising out of the bar. When selected, the sliding green box grows
-     a matching bump (#pill.bump) so box and circle read as one green piece. */
-  nav button.mid { flex: 1.15 1 auto; min-width: 72px; justify-content: flex-end; padding-bottom: 5px; font-size: 12px; font-weight: 600; }
-  nav button.mid::before { content: ""; position: absolute; left: 50%; top: -14px; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%;
-    background: var(--card); border: 2px solid var(--accent); box-shadow: 0 -2px 8px rgba(0,0,0,.1); transition: opacity 160ms var(--ease) 60ms; }
-  nav button.mid.on::before { opacity: 0; transition-delay: 0ms; }
-  nav button.mid svg.i { position: absolute; left: 50%; top: -4px; margin-left: -12px; width: 24px; height: 24px; color: var(--accent); transition: color 200ms var(--ease); }
+  nav button.mid { flex: 1.15 1 auto; min-width: 72px; justify-content: flex-end; padding-bottom: 6px; font-size: 12px; font-weight: 600; }
+  nav button.mid.on { color: var(--ink); }
+  nav button.mid::before { content: ""; position: absolute; left: 50%; top: -24px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%;
+    background: var(--card); border: 2px solid var(--accent); box-shadow: 0 0 0 5px var(--card), 0 6px 14px rgba(0,0,0,.18);
+    transition: background-color 200ms var(--ease) 60ms, transform 150ms var(--ease); }
+  nav button.mid.on::before { background: var(--accent); }
+  nav button.mid:active::before { transform: scale(.94); }
+  nav button.mid svg.i { position: absolute; left: 50%; top: -10px; margin-left: -12px; width: 24px; height: 24px; color: var(--accent); transition: color 200ms var(--ease) 60ms; }
   nav button.mid.on svg.i { color: var(--accent-ink); }
-  nav #pill::before { content: ""; position: absolute; left: 50%; top: -14px; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; background: var(--accent);
-    opacity: 0; transform: translateY(14px) scale(.7); transition: opacity 120ms var(--ease), transform 160ms var(--ease); }
-  nav #pill.bump::before { opacity: 1; transform: none; transition: opacity 200ms var(--ease) 120ms, transform 340ms var(--ease) 80ms; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 16px; margin-bottom: 12px; }
   .label { font-size: 14px; font-weight: 500; color: var(--ink3); margin: 0 0 8px; }
@@ -212,6 +214,8 @@
   input[type=checkbox]:checked::before { transform: scale(1); }
   input[type=checkbox]:disabled { opacity: .35; }
   .srow.locked label { color: var(--ink3); }
+  .srow.editing { flex-wrap: wrap; padding: 4px 0; }
+  .srow.editing input { flex: 1; min-width: 0; }
   .pnm { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; min-height: 24px; display: flex; align-items: center; }
   .srow .pri { width: 32px; text-align: right; font-size: 14px; color: var(--ink3); padding-right: 4px; }
   .nudge { display: flex; align-items: center; gap: 12px; justify-content: space-between; background: var(--accent-soft); border-radius: 12px; padding: 8px 8px 8px 16px; margin-bottom: 12px; font-size: 14px; }
@@ -294,7 +298,7 @@
 const E = window.LineupEngine;
 const KEY = "badmintonLineup.v1";
 const MAXP = 10;
-const APP_VERSION = "v21"; // keep in step with VERSION in sw.js
+const APP_VERSION = "v22"; // keep in step with VERSION in sw.js
 
 /* ---------- state ---------- */
 let st = load() || {
@@ -359,12 +363,13 @@ function h(tag, attrs, ...kids) {
 }
 const ICONS = {
   get results() { return this.trophy; },
-  court: '<rect x="4" y="2.5" width="16" height="19" rx="1.5"/><path d="M4 12h16M4 7h16M4 17h16M12 2.5V7M12 17v4.5"/>',
+  court: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>',
   games: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   players: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   stats: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   userplus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   in: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
@@ -464,7 +469,7 @@ function placePill() {
   pill.classList.toggle("init", first || calm());
   pill.style.top = on.offsetTop + "px"; pill.style.height = on.offsetHeight + "px";
   pill.style.width = on.offsetWidth + "px"; pill.style.transform = "translateX(" + on.offsetLeft + "px)";
-  pill.classList.toggle("bump", on.classList.contains("mid"));
+  pill.classList.toggle("hide", on.classList.contains("mid"));
 }
 window.addEventListener("resize", () => { const p = document.getElementById("pill"); if (p) p.classList.add("init"); placePill(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const p = document.getElementById("pill"); if (p) p.classList.add("init"); placePill(); });
@@ -581,16 +586,17 @@ function startCard() {
   names.forEach((nm) => {
     const i = rosterIdx(nm), on = i >= 0;
     const cb = h("input", { type: "checkbox", checked: on, disabled: !on && full, onchange: (e) => (e.target.checked ? rosterAdd(nm) : rosterDrop(nm)) });
-    card.append(h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)),
+    if (RENAMING === nm) { card.append(renameRow(nm, render)); return; }
+    card.append(h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)), editBtn(nm, render),
       on ? h("span", { class: "pri" }, "#" + (i + 1))
         : h("button", { class: "icon", title: "Forget " + nm, "aria-label": "Forget " + nm, onclick: () => { st.saved = st.saved.filter((x) => x !== nm); save(); render(); } }, ic("x"))));
   });
   card.append(h("div", { class: "row2", style: "margin-top:12px;grid-template-columns:1fr auto" }, input, h("button", { class: "btn", onclick: add }, ic("plus"), "Add")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, rosterCount() + " ticked" + (full ? " (the most is " + MAXP + ")" : "")));
   const ok = rosterCount() >= 4;
-  card.append(h("button", { class: "btn primary", style: "margin-top:12px", disabled: !ok, onclick: () => { PICK = 2; render(); window.scrollTo(0, 0); } },
+  card.append(h("button", { class: "btn primary", style: "margin-top:12px", disabled: !ok, onclick: () => { RENAMING = null; PICK = 2; render(); window.scrollTo(0, 0); } },
     ok ? "Next" : "Tick at least 4 players"));
-  card.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: () => { PICK = 0; render(); } }, "Back"));
+  card.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: () => { RENAMING = null; PICK = 0; render(); } }, "Back"));
   return card;
 }
 
@@ -666,6 +672,8 @@ function settingsSheet() {
     h("div", { class: "row2" },
       h("button", { class: "btn", onclick: backup }, ic("download"), "Back up"),
       h("button", { class: "btn", onclick: restorePick }, ic("refresh"), "Restore")),
+    h("div", { class: "pact", style: "justify-content:space-between;margin-top:12px" }, h("span", { class: "small", style: "flex:1" }, "Download a backup file when a session ends"),
+      sw(set.autoBackup !== false, () => { set.autoBackup = set.autoBackup === false; save(); draw(); }, "On", "Off")),
     h("p", { class: "small muted", style: "margin:8px 0 0" }, (st.lastBackup ? "Last backup: " + dayShort(st.lastBackup) + ". " : "Not backed up yet. ")
       + "Saves players, sessions and results in one file. Keep it in Drive or send it to yourself."),
     h("p", { class: "label", style: "margin-top:24px" }, "App"),
@@ -705,7 +713,7 @@ function endSession() {
       names: st.roster.map((r, i) => r.name.trim() || "#" + (i + 1)), events: s.events });
   }
   PICK = 0; st.session = null; st.roster = []; st.tab = "players"; save(); render();
-  if (st.history.length) backup(true);   // file saved automatically when a session ends
+  if (st.history.length && st.settings.autoBackup !== false) backup(true);   // file saved automatically when a session ends (Settings can turn this off)
 }
 
 async function backup(auto) {
@@ -1049,6 +1057,38 @@ function addWalkIn(nm) {
   rememberName(nm); FLIP = true; save(); render();
 }
 
+/* Rename a saved player. Every record is kept by name, so the new name is written
+   into the saved list, the roster, past sessions and the undo history. Returns an
+   error message, or "" when it worked. */
+let RENAMING = null;
+function renamePlayer(old, nu) {
+  nu = (nu || "").trim();
+  if (!nu) return "Type a name.";
+  if (lc(nu) !== lc(old) && st.saved.some((x) => lc(x) === lc(nu))) return nu + " is already saved.";
+  const sw1 = (x) => (typeof x === "string" && lc(x) === lc(old) ? nu : x);
+  st.saved = st.saved.map(sw1);
+  st.roster.forEach((r) => { if (lc(r.name) === lc(old)) r.name = nu; });
+  st.history.forEach((x) => { x.names = x.names.map(sw1); });
+  if (st.session) st.session.undo = st.session.undo.map((u) => {
+    try { const o = JSON.parse(u); o.roster.forEach((r) => { if (lc(r.name) === lc(old)) r.name = nu; }); return JSON.stringify(o); } catch (e) { return u; }
+  });
+  RENAMING = null; save();
+  return "";
+}
+/* One saved-list row in edit mode: a name box with Save and Cancel. */
+function renameRow(nm, redraw) {
+  const err = h("p", { class: "small", style: "color:var(--neg);margin:0;flex-basis:100%", hidden: true });
+  const input = h("input", { type: "text", value: nm, maxlength: 20, enterkeyhint: "done", autocapitalize: "words", "aria-label": "New name for " + nm });
+  const go = () => { const m = renamePlayer(nm, input.value); if (m) { err.textContent = m; err.hidden = false; input.focus(); } else redraw(); };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); else if (e.key === "Escape") { RENAMING = null; redraw(); } });
+  setTimeout(() => { input.focus(); input.select(); }, 30);
+  return h("div", { class: "srow editing" }, input,
+    h("button", { class: "icon", title: "Save name", "aria-label": "Save name", onclick: go }, ic("check")),
+    h("button", { class: "icon", title: "Cancel", "aria-label": "Cancel", onclick: () => { RENAMING = null; redraw(); } }, ic("x")),
+    err);
+}
+const editBtn = (nm, redraw) => h("button", { class: "icon", title: "Rename " + nm, "aria-label": "Rename " + nm, onclick: () => { RENAMING = nm; redraw(); } }, ic("edit"));
+
 const rosterIdx = (nm) => st.roster.findIndex((r) => lc(r.name) === lc(nm));
 const rosterCount = () => st.roster.filter((r) => r.name.trim()).length;
 
@@ -1065,6 +1105,7 @@ function rosterDrop(nm) {
 
 /* The saved players sheet: tick who is joining today. */
 function savedSheet() {
+  RENAMING = null;
   const live = !!st.session;
   const body = h("div", {});
   const count = h("p", { class: "small muted", style: "margin:12px 0 0" });
@@ -1076,7 +1117,7 @@ function savedSheet() {
       const on = rosterIdx(nm) >= 0;
       cb.checked = on; cb.disabled = (live && on) || (!on && full);
       row.classList.toggle("locked", live && on);
-      row.querySelector(".icon").style.visibility = on ? "hidden" : "visible";
+      row.querySelector(".forget").style.visibility = on ? "hidden" : "visible";
     });
     count.textContent = rosterCount() + " on the roster" + (full ? " (full)" : "");
   };
@@ -1093,6 +1134,7 @@ function savedSheet() {
     const add = () => {
       const nm = input.value.trim();
       if (!nm) { input.focus(); return; }
+      RENAMING = null;
       const have = st.saved.find((x) => lc(x) === lc(nm));
       rememberName(nm);
       tick(have || nm, true);
@@ -1106,9 +1148,10 @@ function savedSheet() {
         ? "Tick someone to add them as a walk-in. They join the next game."
         : "Tick who is joining today. They are added to the roster."),
       names.length ? h("div", {}, names.map((nm) => {
+        if (RENAMING === nm) return renameRow(nm, draw);
         const cb = h("input", { type: "checkbox", onchange: (e) => tick(nm, e.target.checked) });
-        const row = h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)),
-          h("button", { class: "icon", title: "Forget " + nm, "aria-label": "Forget " + nm, onclick: () => {
+        const row = h("div", { class: "srow" }, h("label", {}, cb, h("span", {}, nm)), editBtn(nm, draw),
+          h("button", { class: "icon forget", title: "Forget " + nm, "aria-label": "Forget " + nm, onclick: () => {
             if (rosterIdx(nm) >= 0) return;
             st.saved = st.saved.filter((x) => x !== nm); save(); draw();
           } }, ic("x")));
@@ -1215,6 +1258,7 @@ function openSheet(content) {
   document.getElementById("sheet").replaceChildren(scrim);
 }
 function closeSheet() {
+  RENAMING = null;
   const sc = document.querySelector("#sheet .scrim");
   if (!sc) return;
   if (calm()) { sc.remove(); return; }
