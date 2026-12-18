@@ -83,6 +83,11 @@ function gamesView() {
   return wrap;
 }
 
+/* Scrolls the Games tab so the current game (the green card) is in the middle of the screen. */
+function scrollToCurrentGame() {
+  const el = document.querySelector("#view li.g.now");
+  if (el) el.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
+}
 /* New coming games rise in one after another. Show fewer folds the extra ones away, last first. */
 function growIn(prev) {
   [...document.querySelectorAll("#view li.plan")].filter((li) => +li.dataset.k > prev).forEach((li, i) =>

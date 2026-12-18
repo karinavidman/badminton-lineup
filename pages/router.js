@@ -1,5 +1,6 @@
 "use strict";
 // Job: Draws the current tab, keeps the header text, tracks which screen or step is showing.
+let GAMESCLICK = false;   // the Games tab button was tapped (even when Games was already open)
 let LSESS = null;   // Leaderboard: the session page being viewed (a history id, or "now")
 
 let PICK = 0;   // start flow: 0 = landing ("Start Now"), 1 = choosing players, 2 = playing order
@@ -22,6 +23,8 @@ function render() {
   if (tabChanged && !calm() && v.firstChild) v.firstChild.classList.add("fadein");
   if (ENTER) { ENTER = false; const c = v.querySelector(".court"); if (c && !calm()) c.classList.add("enter"); }
   softUpdate();
+  if (st.tab === "games" && (tabChanged || GAMESCLICK)) requestAnimationFrame(scrollToCurrentGame);
+  GAMESCLICK = false;
   if (REFOCUS) { REFOCUS = false; const ni = document.getElementById("newName"); if (ni) ni.focus(); }
   const ub = document.getElementById("undoBtn");   // Undo lives in the header, in front of Settings, while a session is on
   if (ub) { ub.hidden = !st.session; ub.disabled = !(st.session && st.session.undo.length); }

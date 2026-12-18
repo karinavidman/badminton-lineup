@@ -12,7 +12,10 @@
 .half::after { content: ""; position: absolute; left: 7%; right: 7%; top: 0; bottom: 0; border-left: 2px solid var(--cline); border-right: 2px solid var(--cline); pointer-events: none; }
 .net { height: 3px; background: var(--cline); }
 .courtrow { display: grid; grid-template-columns: minmax(0, 1fr) 72px; align-items: stretch; }
-.winside { display: grid; grid-template-rows: 1fr 3px 1fr; margin: 10px 0; padding: 2px 0; }
+.winside { display: grid; grid-template-rows: 1fr 3px 1fr auto; margin: 10px 0; padding: 2px 0; }
+.nowin { margin: 8px 0 0 4px; padding: 4px 2px; min-height: 30px; border: 1px solid var(--line2); border-radius: var(--r-ctl); background: var(--card); color: var(--ink3); font-size: 11px; font-weight: 500; transition: background-color 150ms var(--ease), transform 120ms var(--ease), opacity 150ms var(--ease); }
+.nowin:active { transform: scale(.96); background: var(--raised); }
+.nowin:disabled { opacity: .4; }
 .winside .gap { }
 .win { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin: 0 0 0 4px; padding: 8px 4px;
   background: var(--card); border: 1px solid var(--line2); border-radius: var(--r-ctl); font-size: 13px; font-weight: 500; color: var(--ink);
