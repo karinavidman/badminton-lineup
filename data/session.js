@@ -18,6 +18,15 @@ function mpg() {
   return ok.length % 2 ? ok[m] : (ok[m - 1] + ok[m]) / 2;
 }
 
+/* Is now a good place to finish, and if not, when is the next one? null when the game cannot go on. */
+function goodStop() {
+  const s = S();
+  if (s.present.length < 4 || s.avail.length < 4) return null;
+  if (E.isGoodStop(s)) return { now: true };
+  const f = E.forecastGoodStop(n(), ev(), st.settings.mode, planned(), 40, rat());
+  return f ? { game: f, away: mins((f - games().length) * mpg()) } : null;
+}
+
 const planned = () => { const g = Math.floor((+st.settings.len || 0) / mpg()); return g > 0 ? g : null; };
 
 const ev = () => (st.session ? st.session.events : []);

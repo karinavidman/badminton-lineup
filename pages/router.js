@@ -29,9 +29,12 @@ function render() {
   const ub = document.getElementById("undoBtn");   // Undo lives in the header, in front of Settings, while a session is on
   if (ub) { ub.hidden = !st.session; ub.disabled = !(st.session && st.session.undo.length); }
   const p = planned();
-  document.getElementById("hsub").textContent = st.session
-    ? "Game " + games().length + (p ? " of about " + p : "") + ", " + S().present.length + " here"
-    : PICK ? (PICK === 2 ? "Set the playing order" : "Pick who is coming") : "";
+  const sub = document.getElementById("hsub");
+  if (!st.session) { sub.textContent = PICK ? (PICK === 2 ? "Set the playing order" : "Pick who is coming") : ""; return; }
+  const gs = goodStop(), lines = [h("div", {}, "Game " + games().length + (p ? " of about " + p : ""))];
+  if (gs && gs.now) lines.push(h("div", {}, h("span", { class: "stoptag" }, "Good time to stop here")));
+  else if (gs) lines.push(h("div", {}, "Next good stop: game " + gs.game + ", " + gs.away));
+  sub.replaceChildren(...lines);
 }
 
 /* The Start button text follows how many players are switched on. */

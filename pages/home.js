@@ -7,17 +7,10 @@ function courtView() {
       h("button", { class: "btn primary", onclick: () => { st.tab = "players"; render(); } }, "Choose players"));
   }
   const s = S(), cur = current(), wrap = h("div", {});
-  const sAfter = s; // the current game is already in the event list
-  let stopHint = null;
   if (s.present.length < 4) {
     wrap.append(h("div", { class: "banner warn" }, "Only " + s.present.length + " players here. Mark an arrival to continue (4 needed)."));
   } else if (s.avail.length < 4) {
     wrap.append(h("div", { class: "banner warn" }, "Too many sitting out: only " + s.avail.length + " can play the next game. Cancel a sit-out to continue."));
-  } else if (E.isGoodStop(sAfter)) {
-    stopHint = (h("p", { class: "hint ok" }, ic("check"), "Good place to finish after this game"));
-  } else {
-    const f = E.forecastGoodStop(n(), ev(), st.settings.mode, planned(), 40, rat());
-    if (f) stopHint = (h("p", { class: "hint" }, "Next good stop: game " + f + ", about " + mins((f - games().length) * mpg()) + " away"));
   }
   const nxt = E.nextGame(n(), ev(), st.settings.mode, planned(), null, rat());
   if (cur) {
@@ -26,13 +19,12 @@ function courtView() {
       h("div", { class: "courtrow" }, courtEl(cur, restNow),
         h("div", { class: "winside" },
           h("button", { class: "win a", "aria-label": name(cur.a[0]) + " and " + name(cur.a[1]) + " won", onclick: () => finishGame("a") }, h("span", { class: "dot" }), ic("trophy"), "Won"),
-          h("button", { class: "win b", "aria-label": name(cur.b[0]) + " and " + name(cur.b[1]) + " won", onclick: () => finishGame("b") }, h("span", { class: "dot" }), ic("trophy"), "Won"),
-          h("button", { class: "nowin", "aria-label": "Game done, no winner", disabled: !nxt, onclick: () => finishGame(null) }, "No Winner"))),
+          h("button", { class: "nowin", "aria-label": "Game done, no winner", disabled: !nxt, onclick: () => finishGame(null) }, "No Winner"),
+          h("button", { class: "win b", "aria-label": name(cur.b[0]) + " and " + name(cur.b[1]) + " won", onclick: () => finishGame("b") }, h("span", { class: "dot" }), ic("trophy"), "Won"))),
       s.sitout.size ? h("div", { class: "sitnote" }, ic("pause"), "Sitting out by request: " + [...s.sitout].map(name).join(", ")) : null,
       r.length ? h("div", { style: "margin-top:16px" }, h("p", { class: "label" }, "Resting"),
         h("div", { class: "chips" }, r.map((p) => h("span", { class: "chip", "data-p": p }, name(p))))) : null));
   }
-  if (stopHint) wrap.append(stopHint);
   wrap.append(h("div", { class: "row3" },
     h("button", { class: "btn", onclick: arrivedSheet }, ic("plus"), "Arrived"),
     h("button", { class: "btn", onclick: restSheet }, ic("pause"), "Rest"),
