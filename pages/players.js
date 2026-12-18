@@ -1,6 +1,7 @@
 "use strict";
 // Job: Players tab: landing page, playing order before a session, switches and swipe-to-remove during one.
 function playersView() {
+  if (RATINGS) return ratingsView();
   const wrap = h("div", {});
   const live = !!st.session;
   const s = live ? S() : null;
@@ -44,6 +45,7 @@ function playersView() {
       else list.append(h("div", { class: "prow edit" }, act[0], h("div", { class: "pnum" }, i + 1), h("div", { class: "pnm" }, name(i)), act[2], act[1]));
     });
     if (live) list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: savedSheet }, ic("userplus"), "Saved players and walk-ins"));
+    list.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: () => { RATINGS = true; render(); window.scrollTo(0, 0); } }, ic("trophy"), "Player ratings"));
     wrap.append(list);
   }
   if (!live) {

@@ -51,6 +51,16 @@ function weeklyMvps() {
     .map(([k, l]) => { const t = tally(l); return { start: k, player: t.pl[0], pair: t.pa[0], games: l.length }; });
 }
 
+/* One game's effect on the strength scores in map m (keys are lowercase names, everyone starts at 1500).
+   a and b are the two pairs of names, w is the winning side. A win over a stronger pair moves you more. */
+function eloGame(m, a, b, w) {
+  const get = (k) => (m.has(k) ? m.get(k) : 1500);
+  const ra = (get(lc(a[0])) + get(lc(a[1]))) / 2, rb = (get(lc(b[0])) + get(lc(b[1]))) / 2;
+  const d = 24 * ((w === "a" ? 1 : 0) - 1 / (1 + Math.pow(10, (rb - ra) / 400)));
+  a.forEach((q) => m.set(lc(q), get(lc(q)) + d));
+  b.forEach((q) => m.set(lc(q), get(lc(q)) - d));
+}
+
 /* Player strength, worked out fresh each time from every decided game, in
    order: past sessions, then today. A simple team Elo (everyone starts at
    1500, a win over a stronger side moves you more). Keyed by name, so it
@@ -59,13 +69,7 @@ function weeklyMvps() {
 function rat() {
   if (st.settings.balance === false || !st.roster.length) return null;
   const m = new Map(), get = (k) => (m.has(k) ? m.get(k) : 1500);
-  const apply = (a, b, w) => {
-    const ra = (get(lc(a[0])) + get(lc(a[1]))) / 2, rb = (get(lc(b[0])) + get(lc(b[1]))) / 2;
-    const d = 24 * ((w === "a" ? 1 : 0) - 1 / (1 + Math.pow(10, (rb - ra) / 400)));
-    a.forEach((q) => m.set(lc(q), get(lc(q)) + d));
-    b.forEach((q) => m.set(lc(q), get(lc(q)) - d));
-  };
-  const feed = (events, label) => events.forEach((e) => { if (e.t === "game" && (e.w === "a" || e.w === "b")) apply(e.a.map(label), e.b.map(label), e.w); });
+  const feed = (events, label) => events.forEach((e) => { if (e.t === "game" && (e.w === "a" || e.w === "b")) eloGame(m, e.a.map(label), e.b.map(label), e.w); });
   st.history.forEach((x) => feed(x.events, (p) => x.names[p] || "#" + (p + 1)));
   if (st.session) feed(ev(), (p) => name(p));
   if (!m.size) return null;

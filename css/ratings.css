@@ -1,0 +1,21 @@
+/* Job: The Player ratings page: chips, rows, bars and change tags. */
+.chipbar { display: flex; gap: 6px; margin: 12px 0 4px; }
+.chipb { min-height: 36px; padding: 0 10px; white-space: nowrap; flex: 1 1 auto; border: 0; border-radius: 999px; background: var(--raised); color: var(--ink2); font-size: 13px; font-weight: 500; transition: background-color 150ms var(--ease), color 150ms var(--ease), transform 120ms var(--ease); }
+.chipb:active { transform: scale(.96); }
+.chipb.on { background: var(--sel); color: var(--sel-ink); }
+.rrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 52px; align-items: center; gap: 10px; min-height: 56px; border-bottom: 1px solid var(--line); }
+.rrow.nr { grid-template-columns: minmax(0, 1fr) auto 52px; }
+.rlist .rrow:last-child { border-bottom: 0; }
+.rrow .rk { font-size: 14px; color: var(--ink3); text-align: right; }
+.rrow .nm { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+.rbar { position: relative; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--raised); }
+.rbar::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--line2); }
+.rbar .fill { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.rbar .fill.up { left: 50%; background: var(--pos); }
+.rbar .fill.down { right: 50%; background: var(--neg); }
+.rrow .rv { font-size: 17px; font-weight: 600; min-width: 44px; text-align: right; }
+.dtag { justify-self: end; min-width: 44px; text-align: center; padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 500; }
+.dtag.up { background: var(--accent-soft); color: var(--pos); }
+.dtag.down { background: var(--neg-soft); color: var(--neg); }
+.dtag.flat { color: var(--ink3); }
+.rmore { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 48px; margin-top: 12px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-weight: 500; color: var(--ink); }
