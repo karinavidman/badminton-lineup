@@ -32,10 +32,6 @@
 .team .pname:nth-child(1) { left: 7%; }
 .team .pname:nth-child(2) { left: 50%; }
 .team .nm { background: var(--court); padding: 2px 4px; border-radius: 6px; overflow-wrap: break-word; text-wrap: balance; max-width: 100%; }
-.team .nm.md { font-size: 18px; }
-.team .nm.lg { font-size: 15px; }
-.team .nm.xl { font-size: 14px; }
-.team .nm.xxl { font-size: 12px; overflow-wrap: anywhere; hyphens: auto; }
 .team .pname:active { transform: scale(.96); opacity: .75; }
 .team .dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 3px var(--court); }
 .team.a .dot { background: #7ee0c8; }

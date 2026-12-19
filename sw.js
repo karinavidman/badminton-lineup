@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION (and APP_VERSION in index.html) on every update.
-const VERSION = "lineup-v29";
+const VERSION = "lineup-v29.1";
 const FILES = [
   "./",
   "index.html",
@@ -29,6 +29,7 @@ const FILES = [
   "css/tables.css",
   "css/toast.css",
   "logic/app-update.js",
+  "logic/cycle.js",
   "logic/export.js",
   "logic/format.js",
   "logic/rating-table.js",
