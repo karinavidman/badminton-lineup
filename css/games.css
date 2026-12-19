@@ -27,5 +27,6 @@
 .past.go svg.i { color: var(--ink3); flex: none; }
 .hist .gs { display: flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 500; font-size: 14px; }
 .hist .gs svg.i { width: 16px; height: 16px; flex: none; }
-.hist .gs.cyc { font-weight: 600; align-items: flex-start; }
+.hist li.cycend { background: var(--neg-soft); border-radius: 12px; padding: 8px; margin: 4px 0; border-bottom: 0; }
+.hist .gs.cyc { font-weight: 500; align-items: flex-start; color: var(--neg); }
 .hist .gs.cyc svg.i { margin-top: 3px; }
