@@ -71,10 +71,17 @@ function chooseSub(p, kind, after, el) {
     return;
   }
   const pickSub = (q) => { closeSheet(); slideOut(el, () => commit(E.replacePlayer(n(), ev(), p, st.settings.mode, kind, q), after)); };
-  if (!leaving && st.settings.autoSub !== false) { pickSub(cands[0]); toast(name(cands[0]) + " takes " + name(p) + "'s place. Undo reverses it."); return; }
-  openSheet(h("div", {}, h("h2", {}, leaving ? "Who takes " + name(p) + "'s place?" : "Rest " + name(p) + " this game?"),
-    h("p", { class: "muted" }, (leaving ? name(p) + " leaves now. " : name(p) + " gets the game back later. ") + "Choose who comes in. The first one is the app's suggestion, which keeps games and partners balanced."),
+  if (!leaving && st.settings.autoSub === true) { pickSub(cands[0]); toast(name(cands[0]) + " takes " + name(p) + "'s place. Undo reverses it."); return; }
+  const pickList = () => openSheet(h("div", {}, h("h2", {}, "Who takes " + name(p) + "'s place?"),
+    h("p", { class: "muted" }, (leaving ? name(p) + " leaves now. " : name(p) + " gets the game back later. ") + "The first one is the app's suggestion, which keeps games and partners balanced."),
     cands.map((q, i) => h("button", { class: "btn opt", onclick: () => pickSub(q) }, name(q) + (i === 0 ? " (suggested)" : ""))),
+    h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
+  if (leaving) { pickList(); return; }
+  /* Rest asks first: the suggested player is already chosen, one tap says yes. */
+  openSheet(h("div", {}, h("h2", {}, "Rest " + name(p) + " this game?"),
+    h("p", { class: "muted" }, name(p) + " gets the game back later. " + name(cands[0]) + " is the suggested player to come in."),
+    h("button", { class: "btn primary opt", onclick: () => { pickSub(cands[0]); toast(name(cands[0]) + " takes " + name(p) + "'s place. Undo reverses it."); } }, "Yes, " + name(cands[0]) + " comes in"),
+    cands.length > 1 ? h("button", { class: "btn opt", onclick: pickList }, "Choose someone else") : null,
     h("button", { class: "btn opt", onclick: closeSheet }, "Cancel")));
 }
 
