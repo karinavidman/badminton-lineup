@@ -16,6 +16,12 @@ function endSession() {
   if (st.history.length && st.settings.autoBackup !== false) backup(true);   // file saved automatically when a session ends (Settings can turn this off)
 }
 
+/* Throw the live session away: nothing is added to history, the leaderboard or the ratings. */
+function scrapSession() {
+  GAMESPOS = null; PICK = 0; st.session = null; st.roster = []; st.tab = "players"; save(); render(); window.scrollTo(0, 0);
+  toast("Session scrapped. Nothing was saved");
+}
+
 async function backup(auto) {
   st.lastBackup = Date.now(); save();
   const text = JSON.stringify({ app: "badminton-lineup", format: 1, saved: new Date().toISOString(), data: st });

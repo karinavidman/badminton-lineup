@@ -10,7 +10,8 @@ function playersView() {
     const lg = last ? last.events.filter((e) => e.t === "game").length : 0;
     return h("div", { class: "landing-box" }, h("h1", {}, "Badminton Lineup"), h("p", { class: "sub" }, dayLong(Date.now())),
       last ? h("div", { class: "lastcard" }, h("div", { class: "l" }, "Last session"), h("div", { class: "v" }, dayLong(last.date)), h("div", { class: "s" }, plural(lg, "game") + ", " + plural(last.names.length, "player"))) : null,
-      h("button", { class: "btn primary pill", onclick: () => { PICK = 1; render(); window.scrollTo(0, 0); } }, "Start Now"));
+      h("button", { class: "btn primary pill", onclick: () => { PICK = 1; render(); window.scrollTo(0, 0); } }, "Start Now"),
+      st.history.length ? h("button", { class: "btn pill", onclick: () => { PREV = true; render(); window.scrollTo(0, 0); } }, "Previous sessions") : null);
   }
   if (!live && PICK === 1) return startCard();
   if (live || st.roster.length) {

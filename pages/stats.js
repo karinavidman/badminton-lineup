@@ -1,7 +1,9 @@
 "use strict";
-// Job: Stats tab: games played and rested, coverage grid, downloads.
+// Job: Stats tab: games played and rested, coverage grid, downloads, and the list of sessions.
 function statsView() {
-  if (!st.session) return h("div", { class: "card empty" }, h("p", { class: "muted" }, "Stats appear once a session starts"));
+  if (LSESS) return sessionPage();
+  if (!st.session) return h("div", {}, h("button", { class: "btn block", style: "margin-bottom:12px", onclick: () => { PREV = false; render(); window.scrollTo(0, 0); } }, "Back"),
+    sessionsCard() || h("div", { class: "card empty" }, h("p", { class: "muted" }, "No past sessions yet")));
   const s = S(), wrap = h("div", {});
   const tbl = h("table", {}, h("tr", {}, h("th", {}, "Player"), h("th", {}, "Played"), h("th", {}, "Rested"), h("th", {}, "Won"), h("th", {}, "Due"), h("th", {}, "")));
   st.roster.forEach((r, p) => {
@@ -36,5 +38,7 @@ function statsView() {
   wrap.append(h("div", { class: "row2" },
     h("button", { class: "btn", onclick: exportCsv }, ic("download"), "Download CSV"),
     h("button", { class: "btn", onclick: shareSummary }, ic("share"), "Share summary")));
+  const past = sessionsCard();
+  if (past) { past.style.marginTop = "12px"; wrap.append(past); }
   return wrap;
 }

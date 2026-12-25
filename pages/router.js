@@ -2,16 +2,17 @@
 // Job: Draws the current tab, keeps the header text, tracks which screen or step is showing.
 let GAMESPOS = null;   // Games tab: where you were when you left (null until the first visit is done)
 let GAMESCLICK = false;   // the Games tab button was tapped (even when Games was already open)
-let LSESS = null;   // Leaderboard: the session page being viewed (a history id, or "now")
+let LSESS = null;   // Stats: the session page being viewed (a history id, or "now")
 
+let PREV = false;   // before a session: the previous sessions list is showing
 let PICK = 0;   // start flow: 0 = landing ("Start Now"), 1 = choosing players, 2 = playing order
 
 let REFOCUS = false;
 
 function render() {
-  if (!st.session) st.tab = "players";   // before a session there is only the start page
+  if (!st.session) st.tab = PREV ? "stats" : "players";   // before a session there is only the start page (or the previous sessions list)
   document.body.classList.toggle("start", !st.session);
-  document.body.classList.toggle("landing", !st.session && !PICK);
+  document.body.classList.toggle("landing", !st.session && !PICK && !PREV);
   document.querySelectorAll("nav button").forEach((b) => { const on = b.dataset.tab === st.tab; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   placePill();
   const v = document.getElementById("view");
@@ -34,7 +35,7 @@ function render() {
   if (ub) { ub.hidden = !st.session; ub.disabled = !(st.session && st.session.undo.length); }
   const p = planned();
   const sub = document.getElementById("hsub");
-  if (!st.session) { sub.textContent = PICK ? (PICK === 2 ? "Set the playing order" : "Pick who is coming") : ""; return; }
+  if (!st.session) { sub.textContent = PREV ? "Previous sessions" : PICK ? (PICK === 2 ? "Set the playing order" : "Pick who is coming") : ""; return; }
   const gs = goodStop(), lines = [h("div", {}, "Game " + games().length + (p ? " of about " + p : ""))];
   if (gs && gs.now) lines.push(h("div", {}, h("span", { class: "stoptag" }, "Good time to stop here")));
   else if (gs) lines.push(h("div", {}, "Next good stop: game " + gs.game + ", " + gs.away));
