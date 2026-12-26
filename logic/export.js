@@ -11,7 +11,7 @@ function rows() {
       const sp = E.replay(n(), evs.slice(0, i + 1), st.settings.mode);
       for (const q of E.replay(n(), evs.slice(0, i), st.settings.mode).sitout) note.push(name(q) + " sat out by request");
       const nextG = evs.slice(i + 1).find((x) => x.t === "game");
-      out.push({ game: gi, w: winnerOf(e) ? pairName(winnerOf(e)) : "", ts: e.ts, mins: e.ts && nextG && nextG.ts ? (nextG.ts - e.ts) / 60000 : null, a: name(e.a[0]) + " & " + name(e.a[1]), b: name(e.b[0]) + " & " + name(e.b[1]),
+      out.push({ game: gi, w: winnerOf(e) ? pairName(winnerOf(e)) : "", ts: e.ts, mins: e.ts && nextG && nextG.ts ? (nextG.ts - e.ts) / 60000 : null, sc: e.sc ? e.sc[0] + "-" + e.sc[1] : "", a: name(e.a[0]) + " & " + name(e.a[1]), b: name(e.b[0]) + " & " + name(e.b[1]),
         rest: resting(e, sp).map(name).join(", "), note: note.join("; "), good: E.isGoodStop(sp) });
       note = [];
     }
@@ -30,8 +30,8 @@ function fmtTs(ts) {
 function exportCsv() {
   const q = (x) => '"' + String(x).replace(/"/g, '""') + '"';
   const s = S();
-  const lines = [["Game", "Started", "Minutes", "Team A", "Team B", "Winner", "Resting", "Changes before game", "Good stop"].map(q).join(",")];
-  rows().forEach((r) => lines.push([r.game, fmtTs(r.ts), r.mins == null ? "" : r.mins.toFixed(1), r.a, r.b, r.w, r.rest, r.note, r.good ? "yes" : ""].map(q).join(",")));
+  const lines = [["Game", "Started", "Minutes", "Team A", "Team B", "Winner", "Score (A-B)", "Resting", "Changes before game", "Good stop"].map(q).join(",")];
+  rows().forEach((r) => lines.push([r.game, fmtTs(r.ts), r.mins == null ? "" : r.mins.toFixed(1), r.a, r.b, r.w, r.sc, r.rest, r.note, r.good ? "yes" : ""].map(q).join(",")));
   lines.push("", ["Player", "Played", "Rested", "Won", "Status"].map(q).join(","));
   st.roster.forEach((r, p) => { if (s.status[p] !== "out" && !r.gone) lines.push([name(p), s.played[p], s.rested[p], games().filter((g) => (winnerOf(g) || []).includes(p)).length, s.status[p] === "in" ? "Here" : "Left"].map(q).join(",")); });
   const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" });

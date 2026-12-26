@@ -7,6 +7,7 @@ function editWinner(i) {
     closeSheet();
     const evs = ev().slice(), ne = Object.assign({}, g);
     if (w) ne.w = w; else delete ne.w;
+    if (w !== g.w) delete ne.sc;   // a recorded score no longer fits a changed winner
     evs[i] = ne; commit(evs);
   };
   const opt = (w, label) => h("button", { class: "btn opt", onclick: () => set(w) }, h("span", { style: "display:flex;align-items:center;gap:8px" }, g.w === w ? ic("check") : null, label));
@@ -22,7 +23,7 @@ function gamesView() {
   const wrap = h("div", {}), evs = ev(), mode = st.settings.mode;
   const list = h("ol", { class: "hist" });
   const side = (g, k) => (g.w === k ? h("div", {}, h("span", { class: "pill" }, ic("trophy"), pairName(g[k]))) : h("div", {}, pairName(g[k])));   // the winners get a pill with a trophy
-  const line = (g) => h("div", { class: "vsb" }, side(g, "a"), h("div", { class: "vs" }, "vs"), side(g, "b"));
+  const line = (g) => h("div", { class: "vsb" }, side(g, "a"), h("div", { class: "vs" }, g.sc ? g.sc[0] + " - " + g.sc[1] : "vs"), side(g, "b"));
   const restLine = (r, sat) => r.length ? h("div", { class: "rest muted" }, "Rest: " + r.map(name).join(", ") +
     (sat.length ? " (by request: " + sat.map(name).join(", ") + ")" : "")) : null;
   const total = games().length;

@@ -14,7 +14,7 @@ function ratingTable() {
       const a = e.a.map(s.label), b = e.b.map(s.label);
       [...a, ...b].forEach((q) => labels.set(lc(q), q));
       lastBefore = new Map(m); lastKeys = [...a, ...b].map(lc);
-      eloGame(m, a, b, e.w);
+      eloGame(m, a, b, e.w, e.sc);
     });
     s.end = new Map(m);
   });

@@ -21,7 +21,7 @@ function sessionPage() {
   gs.forEach((g, i) => {
     if (g.w === "a" || g.w === "b") {
       const w = g.w === "a" ? g.a : g.b, l = g.w === "a" ? g.b : g.a;
-      log.append(h("tr", {}, h("td", {}, i + 1), h("td", { class: "nm2" }, w.map(lab).join(" & ")), h("td", { class: "nm2 muted" }, l.map(lab).join(" & "))));
+      log.append(h("tr", {}, h("td", {}, i + 1), h("td", { class: "nm2" }, w.map(lab).join(" & "), g.sc ? h("div", { class: "small muted" }, (g.w === "a" ? g.sc : [g.sc[1], g.sc[0]]).join(" - ")) : null), h("td", { class: "nm2 muted" }, l.map(lab).join(" & "))));
     } else log.append(h("tr", {}, h("td", {}, i + 1), h("td", { class: "nm2 muted", colspan: 2 }, "No winner recorded")));
   });
   const decided = gs.filter((g) => g.w).length;

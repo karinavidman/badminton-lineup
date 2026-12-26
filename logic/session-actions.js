@@ -2,10 +2,10 @@
 // Job: What happens to the session: start, finish a game, undo, mark an arrival.
 /* The winning side is saved on the game that just finished, then the next
    game starts. With no next game (too few players) it only records the winner. */
-function finishGame(w) {
+function finishGame(w, sc) {
   const evs = ev().slice(), nxt = E.nextGame(n(), evs, st.settings.mode, planned(), null, rat());
   let li = -1; evs.forEach((e, i) => { if (e.t === "game") li = i; });
-  if (w && li >= 0) evs[li] = Object.assign({}, evs[li], { w });
+  if (w && li >= 0) evs[li] = Object.assign({}, evs[li], sc ? { w, sc } : { w });   // sc = final score [a, b] from the scoreboard
   if (nxt) evs.push({ t: "game", a: nxt.a, b: nxt.b, ts: Date.now() });
   else if (!w) return;
   commit(evs);

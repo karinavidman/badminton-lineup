@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION (and APP_VERSION in index.html) on every update.
-const VERSION = "lineup-v30.1";
+const VERSION = "lineup-v31";
 const FILES = [
   "./",
   "index.html",
@@ -22,6 +22,7 @@ const FILES = [
   "css/refresh.css",
   "css/roster.css",
   "css/saved-list.css",
+  "css/scoreboard.css",
   "css/segmented.css",
   "css/sheet.css",
   "css/swipe.css",
@@ -34,6 +35,7 @@ const FILES = [
   "logic/format.js",
   "logic/rating-table.js",
   "logic/ratings.js",
+  "logic/scoring.js",
   "logic/session-actions.js",
   "data/history.js",
   "data/rename.js",
@@ -66,6 +68,7 @@ const FILES = [
   "pages/ratings.js",
   "pages/router.js",
   "pages/saved-sheet.js",
+  "pages/scoreboard.js",
   "pages/sessions.js",
   "pages/settings.js",
   "pages/start.js",

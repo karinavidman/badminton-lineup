@@ -52,11 +52,13 @@ function weeklyMvps() {
 }
 
 /* One game's effect on the strength scores in map m (keys are lowercase names, everyone starts at 1500).
-   a and b are the two pairs of names, w is the winning side. A win over a stronger pair moves you more. */
-function eloGame(m, a, b, w) {
+   a and b are the two pairs of names, w is the winning side. A win over a stronger pair moves you more.
+   sc is the recorded score [a, b] when the scoreboard was used: a big win (21-5) moves scores more than a close one (21-19). */
+function eloGame(m, a, b, w, sc) {
   const get = (k) => (m.has(k) ? m.get(k) : 1500);
   const ra = (get(lc(a[0])) + get(lc(a[1]))) / 2, rb = (get(lc(b[0])) + get(lc(b[1]))) / 2;
-  const d = 24 * ((w === "a" ? 1 : 0) - 1 / (1 + Math.pow(10, (rb - ra) / 400)));
+  const mult = sc && sc.length === 2 ? 0.8 + 0.8 * Math.abs(sc[0] - sc[1]) / Math.max(sc[0], sc[1], 1) : 1;   // 1 when no score was recorded
+  const d = 24 * mult * ((w === "a" ? 1 : 0) - 1 / (1 + Math.pow(10, (rb - ra) / 400)));
   a.forEach((q) => m.set(lc(q), get(lc(q)) + d));
   b.forEach((q) => m.set(lc(q), get(lc(q)) - d));
 }
@@ -69,7 +71,7 @@ function eloGame(m, a, b, w) {
 function rat() {
   if (st.settings.balance === false || !st.roster.length) return null;
   const m = new Map(), get = (k) => (m.has(k) ? m.get(k) : 1500);
-  const feed = (events, label) => events.forEach((e) => { if (e.t === "game" && (e.w === "a" || e.w === "b")) eloGame(m, e.a.map(label), e.b.map(label), e.w); });
+  const feed = (events, label) => events.forEach((e) => { if (e.t === "game" && (e.w === "a" || e.w === "b")) eloGame(m, e.a.map(label), e.b.map(label), e.w, e.sc); });
   st.history.forEach((x) => feed(x.events, (p) => x.names[p] || "#" + (p + 1)));
   if (st.session) feed(ev(), (p) => name(p));
   if (!m.size) return null;
