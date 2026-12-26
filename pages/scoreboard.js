@@ -1,18 +1,17 @@
 "use strict";
-// Job: Full screen landscape scoreboard: tap to score, who serves from which court, game timer, record the result.
-let SB = null;   // while the scoreboard is open: { root, timer, lock, fs }
+// Job: Scoreboard page (portrait): square court, tap who serves, score points, next serve, game timer, record the result.
+let SB = null;   // while the scoreboard is open: { root, timer, lock }
 
 /* The scoring set up for the game on screen. It is kept on the session and starts fresh for every new game.
    Someone swapped in mid game takes the same spot, so the score carries on. */
 function sbData() {
   const cur = current(), gi = games().length;
   let d = st.session.score;
-  if (!d || d.gi !== gi) d = st.session.score = { gi, sides: { a: cur.a.slice(), b: cur.b.slice() }, srv: null, rcv: null, log: [], opened: Date.now() };
+  if (!d || d.gi !== gi || !d.r) d = st.session.score = { gi, sides: { a: cur.a.slice(), b: cur.b.slice() }, r: { a: cur.a[0], b: cur.b[0] }, first: null, log: [], opened: Date.now() };
   ["a", "b"].forEach((k) => cur[k].forEach((p, i) => {
     const old = d.sides[k][i];
     if (old === p) return;
-    if (d.srv === old) d.srv = p;
-    if (d.rcv === old) d.rcv = p;
+    if (d.r[k] === old) d.r[k] = p;
     d.sides[k][i] = p;
   }));
   return d;
@@ -23,19 +22,16 @@ const fmtClock = (ms) => {
   return s >= 3600 ? Math.floor(s / 3600) + ":" + pad2(m % 60) + ":" + pad2(s % 60) : m + ":" + pad2(s % 60);
 };
 
-/* Open: a full screen layer over the app. Asks the phone for full screen, landscape and a screen that stays awake (each is optional). */
+/* Open: a page over the app. It asks the phone to keep the screen awake while it is open (optional). */
 function openScoreboard() {
   if (SB || !current() || S().present.length < 4) return;
   const root = h("div", { id: "sb", role: "dialog", "aria-label": "Scoreboard" });
   document.body.append(root); document.body.style.overflow = "hidden";
-  SB = { root, timer: setInterval(sbTick, 1000), lock: null, fs: false };
-  sbDraw(); sbEnter();
+  SB = { root, timer: setInterval(sbTick, 1000), lock: null };
+  sbDraw(); sbWake();
 }
 
-async function sbEnter() {
-  try { const de = document.documentElement;   // the whole page goes full screen, so the board can still turn itself sideways
-    if (de.requestFullscreen) { await de.requestFullscreen({ navigationUI: "hide" }); if (SB) SB.fs = true; } } catch (e) { /* stays a normal layer */ }
-  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) { /* the layout turns itself in portrait */ }
+async function sbWake() {
   try { if (navigator.wakeLock && SB) SB.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* screen may sleep */ }
 }
 
@@ -43,16 +39,10 @@ function closeScoreboard() {
   if (!SB) return;
   clearInterval(SB.timer);
   if (SB.lock) SB.lock.release().catch(() => {});
-  const wasFs = !!document.fullscreenElement;
   SB.root.remove(); SB = null; document.body.style.overflow = "";
-  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ }
-  if (wasFs && document.exitFullscreen) document.exitFullscreen().catch(() => {});
 }
 
-document.addEventListener("fullscreenchange", () => { if (SB && SB.fs && !document.fullscreenElement) closeScoreboard(); });   // phone back gesture leaves full screen
-document.addEventListener("visibilitychange", async () => {
-  if (SB && document.visibilityState === "visible" && navigator.wakeLock) { try { SB.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* ignore */ } }
-});
+document.addEventListener("visibilitychange", () => { if (SB && document.visibilityState === "visible") sbWake(); });   // the lock is dropped when the page is hidden
 
 /* The timer counts from when the game started on Home, so it matches the real game length. */
 function sbTick() {
@@ -62,23 +52,33 @@ function sbTick() {
 
 function sbPoint(side) {
   const d = sbData();
-  if (d.srv == null || d.rcv == null || scoreState(d, d.log).over) return;
+  if (d.first == null || scoreState(d, d.log).over) return;
   d.log.push(side); save(); sbDraw();
   if (navigator.vibrate) navigator.vibrate(12);
 }
 
 function sbUndo() {
   const d = sbData();
-  if (d.log.length) d.log.pop(); else { d.srv = null; d.rcv = null; }
+  if (d.log.length) d.log.pop(); else d.first = null;
   save(); sbDraw();
 }
 
-/* Tap a name to say who serves, then someone on the other side to say who receives. */
+/* Tap a name to say who serves first. The server stands in the right court, and whoever is diagonally across receives. */
 function sbPick(p) {
-  const d = sbData(), sideOf = (q) => (d.sides.a.includes(q) ? "a" : "b");
-  if (d.srv == null || sideOf(p) === sideOf(d.srv)) { d.srv = p; d.rcv = null; } else d.rcv = p;
+  const d = sbData(), k = d.sides.a.includes(p) ? "a" : "b";
+  d.first = k; d.r[k] = p; save(); sbDraw();
+}
+
+/* The two partners swap courts, to match where they really stand. Only before the first point. */
+function sbSwapPair(k) {
+  const d = sbData();
+  if (d.log.length) return;
+  d.r[k] = d.sides[k][0] === d.r[k] ? d.sides[k][1] : d.sides[k][0];
   save(); sbDraw();
 }
+
+/* For the referee: show the two teams the other way round, left and right. */
+function sbFlip() { st.session.sbflip = !st.session.sbflip; save(); sbDraw(); }
 
 function sbRecord() {
   const d = sbData(), s = scoreState(d, d.log);
@@ -90,21 +90,21 @@ function sbRecord() {
 function sbDraw() {
   const cur = current();
   if (!SB || !cur) { closeScoreboard(); return; }
-  const d = sbData(), ready = d.srv != null && d.rcv != null, s = ready ? scoreState(d, d.log) : null;
+  const d = sbData(), ready = d.first != null, s = scoreState(d, d.log), started = d.log.length > 0;
   const pairN = (k) => d.sides[k].map(name).join(" & ");
-  const role = (p) => (s ? (p === s.server ? "srv" : p === s.receiver ? "rcv" : "") : p === d.srv ? "srv" : "");
-  const chip = (p, c) => { const r = role(p);
-    return h("button", { class: "sbp " + r, disabled: ready, "aria-label": name(p), onclick: () => sbPick(p) },
-      h("span", { class: "lr" }, c === "R" ? "Right" : "Left"), h("span", { class: "nm" }, name(p)),
-      r ? h("span", { class: "tag" }, r === "srv" ? "Serving" : "Receiving") : null); };
-  /* each side faces the net: the left half's right hand is the bottom, the right half's right hand is the top */
-  const half = (k) => { const sp = s ? s.pos[k] : { R: d.sides[k][0], L: d.sides[k][1] };
-    return h("div", { class: "sbhalf " + k }, (k === "a" ? ["L", "R"] : ["R", "L"]).map((c) => h("div", { class: "svc" }, chip(sp[c], c)))); };
+  const role = (p) => (ready ? (p === s.server ? "srv" : p === s.receiver ? "rcv" : "") : "");
+  const chip = (p, c, k) => { const r = role(p);
+    return h("div", { class: "svc" },
+      h("button", { class: "sbp " + r, disabled: started, "aria-label": name(p) + (ready ? "" : ", tap if serving first"), onclick: () => sbPick(p) },
+        h("span", { class: "nm" }, name(p)), r ? h("span", { class: "tag" }, r === "srv" ? "Serving" : "Receiving") : null),
+      started ? null : h("button", { class: "sbrot", "aria-label": "Swap " + pairN(k) + " between left and right court", onclick: () => sbSwapPair(k) }, ic("rotate")),
+      h("span", { class: "lr" }, c === "R" ? "Right" : "Left")); };
+  /* each side faces the net: on the left half the right hand is the bottom, on the right half it is the top */
+  const half = (k, where) => h("div", { class: "sbhalf " + where }, (where === "left" ? ["L", "R"] : ["R", "L"]).map((c) => chip(s.pos[k][c], c, k)));
   const scoreBtn = (k) => h("button", { class: "sbscore " + k, disabled: !ready || !!s.over, "aria-label": "Point for " + pairN(k), onclick: () => sbPoint(k) },
-    h("span", { class: "num" }, s ? s[k] : 0), h("span", { class: "cap" }, pairN(k)));
+    h("span", { class: "num" }, s[k]), h("span", { class: "cap" }, pairN(k)));
   let info;
-  if (!ready) info = [h("div", { class: "line" }, d.srv == null ? "Who serves first?" : "Who receives?"),
-    h("div", { class: "sub" }, d.srv == null ? "Tap the server's name" : name(d.srv) + " serves. Tap who receives, on the other side")];
+  if (!ready) info = [h("div", { class: "line" }, "Who serves first?"), h("div", { class: "sub" }, "Tap the server's name. Use the small turn arrows if the two partners stand the other way round.")];
   else if (s.over) info = [h("div", { class: "line" }, pairN(s.over) + " win " + s[s.over] + " - " + s[otherSide(s.over)]),
     h("button", { class: "btn primary", onclick: sbRecord }, "Record result")];
   else {
@@ -113,11 +113,14 @@ function sbDraw() {
       h("div", { class: "sub" }, name(s.server) + " serves from the " + (s.court === "R" ? "right" : "left") + " court to " + name(s.receiver)),
       gp.length ? h("div", { class: "gp" }, "Game point: " + gp.map(pairN).join(" and ")) : null];
   }
+  const lk = st.session.sbflip ? "b" : "a", rk = otherSide(lk);
   SB.root.replaceChildren(
     h("div", { class: "sbtop" },
       h("button", { class: "sbbtn", onclick: closeScoreboard }, ic("x"), "Close"),
       h("div", { id: "sbTime", class: "sbtime" }, fmtClock(Date.now() - (cur.ts || d.opened))),
-      h("button", { class: "sbbtn", disabled: d.srv == null && !d.log.length, onclick: sbUndo }, ic("undo"), ready && !d.log.length ? "Change server" : "Undo")),
-    h("div", { class: "sbcourt" }, half("a"), half("b")),
-    h("div", { class: "sbstrip" }, scoreBtn("a"), h("div", { class: "sbinfo" }, info), scoreBtn("b")));
+      h("button", { class: "sbbtn", disabled: !ready && !started, onclick: sbUndo }, ic("undo"), ready && !started ? "Change server" : "Undo")),
+    h("div", { class: "sbcourt" }, half(lk, "left"), half(rk, "right")),
+    h("div", { class: "sbinfo" }, info),
+    h("div", { class: "sbscores" }, scoreBtn(lk), scoreBtn(rk)),
+    h("button", { class: "sbbtn sbflip", onclick: sbFlip }, ic("rotate"), "Swap sides of the court"));
 }

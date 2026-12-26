@@ -34,8 +34,5 @@ function courtView() {
   wrap.append(h("button", { class: "btn danger block", style: "margin-top:8px", onclick: () => confirmSheet(
     "End this session?", "The games and winners are saved to your history under today's date, and a backup file downloads to this phone. The roster clears, so you can pick the next players.",
     "End session", endSession) }, "End session"));
-  wrap.append(h("button", { class: "btn block", style: "margin-top:8px", onclick: () => confirmSheet(
-    "Scrap this session?", "Throws it away. Nothing is saved: no history, no leaderboard or rating changes. Use this for a test or a session that never really happened.",
-    "Scrap session", scrapSession) }, "Scrap session"));
   return wrap;
 }

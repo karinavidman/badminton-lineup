@@ -25,18 +25,20 @@ function tally(decided) {
   return { pl: rankRows(players), pa: rankRows(pairs) };
 }
 
-/* This session's MVP (the one player with the most wins) and best pair, or null if no game had a winner.
-   Ties go to win rate, then roster order. */
+/* Everyone sharing first place: the same wins and the same win rate. Often one, sometimes several. */
+const leaders = (rows) => rows.filter((r) => r.rank === 1);
+
+/* This session's MVP players and best pairs (all of them when there is a tie), or null if no game had a winner. */
 function sessionMvps() {
   const decided = decidedGames("today");
   if (!decided.length) return null;
   const t = tally(decided);
-  return { player: t.pl[0], pair: t.pa[0] };
+  return { players: leaders(t.pl), pairs: leaders(t.pa) };
 }
 
 /* One row per calendar week (Monday to Sunday) that had a game with a winner, newest first.
-   Every session that starts in that week counts, today's included. Each row has the one MVP
-   player and the one best pair. Ties go to win rate, then roster order. */
+   Every session that starts in that week counts, today's included. Each row has the MVP
+   players and the best pairs (everyone tied on wins and win rate is listed). */
 function weeklyMvps() {
   const weeks = new Map();
   const add = (date, events, label) => {
@@ -48,7 +50,7 @@ function weeklyMvps() {
   st.history.forEach((x) => add(x.date, x.events, (p) => x.names[p] || "#" + (p + 1)));
   if (st.session) add(st.session.startedAt, ev(), (p) => name(p));
   return [...weeks.entries()].filter(([, l]) => l.length).sort((x, y) => y[0] - x[0])
-    .map(([k, l]) => { const t = tally(l); return { start: k, player: t.pl[0], pair: t.pa[0], games: l.length }; });
+    .map(([k, l]) => { const t = tally(l); return { start: k, players: leaders(t.pl), pairs: leaders(t.pa), games: l.length }; });
 }
 
 /* One game's effect on the strength scores in map m (keys are lowercase names, everyone starts at 1500).

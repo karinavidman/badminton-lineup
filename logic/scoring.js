@@ -10,18 +10,16 @@ function scoreWinner(a, b) {
   return hi >= SCORE_CAP || (hi >= WIN_SCORE && Math.abs(a - b) >= 2) ? (a > b ? "a" : "b") : null;
 }
 
-/* Replays a game from its start. setup = { sides: { a: [p, p], b: [p, p] }, srv, rcv }: who serves first and who receives
-   (the server starts in the right court, the receiver in the diagonal one). log = who won each rally, "a" or "b".
+/* Replays a game from its start. setup = { sides: { a: [p, p], b: [p, p] }, r: { a: p, b: p }, first: "a" | "b" }:
+   r is who stands in the right court on each side at the start, first is the side that serves first. The server is
+   the one in the right court, and only the player diagonally across receives. log = who won each rally, "a" or "b".
    The rules: the serving side's score picks the court (even = right, odd = left). When the serving side wins a rally
    its two players swap courts and the same server serves again. When the receivers win, they serve next, nobody swaps,
-   and whoever stands in the court matching their new score serves. The receiver is the opponent in the diagonal court. */
+   and whoever stands in the court matching their new score serves. */
 function scoreState(setup, log) {
-  const sideOf = (p) => (setup.sides.a.includes(p) ? "a" : "b");
-  const spots = (k, first) => { const [x, y] = setup.sides[k]; return { R: first, L: first === x ? y : x }; };
-  let serving = sideOf(setup.srv);
   const pos = {}, sc = { a: 0, b: 0 };
-  pos[serving] = spots(serving, setup.srv);
-  pos[otherSide(serving)] = spots(otherSide(serving), setup.rcv);
+  ["a", "b"].forEach((k) => { const [x, y] = setup.sides[k]; pos[k] = { R: setup.r[k], L: setup.r[k] === x ? y : x }; });
+  let serving = setup.first || "a";   // before anyone is picked the board just shows the starting spots
   for (const w of log) {
     sc[w]++;
     if (w === serving) pos[w] = { R: pos[w].L, L: pos[w].R }; else serving = w;
