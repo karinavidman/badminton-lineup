@@ -102,15 +102,27 @@ function sbSlide(before) {
   });
 }
 
+/* When the receiver changes (say from the right court player to the left), a white outline glides from the old receiver to the new one. */
+function sbRing(before, was, now) {
+  if (calm() || was == null || now == null || was === now) return;
+  const o = before.get("p" + was), el = SB.root.querySelector('[data-fk="p' + now + '"]');
+  if (!o || !el) return;
+  const n = el.getBoundingClientRect(), ring = h("div", { class: "sbring" });
+  ring.style.cssText = "left:" + n.left + "px;top:" + n.top + "px;width:" + n.width + "px;height:" + n.height + "px";
+  SB.root.append(ring);
+  ring.animate([{ transform: "translate(" + (o.left - n.left) + "px," + (o.top - n.top) + "px) scale(" + o.width / n.width + "," + o.height / n.height + ")" }, { transform: "none" }],
+    { duration: 380, easing: SWAP }).onfinish = () => ring.remove();
+}
+
 function sbDraw() {
   const cur = current();
   if (!SB || !cur) { closeScoreboard(); return; }
-  const before = sbRects(), d = sbData(), ready = d.first != null, s = scoreState(d, d.log), started = d.log.length > 0;
+  const before = sbRects(), d = sbData(), ready = d.first != null, s = scoreState(d, d.log), started = d.log.length > 0, was = SB.recv;
   const pairN = (k) => d.sides[k].map(name).join(" & ");
   const role = (p) => (ready ? (p === s.server ? "srv" : p === s.receiver ? "rcv" : "") : "");
   const chip = (p, c) => { const r = role(p);
     return h("div", { class: "svc" },
-      h("div", { class: "sbp " + r, "data-fk": "p" + p }, h("span", { class: "nm" }, name(p)), r ? h("span", { class: "tag" }, r === "srv" ? "Serving" : "Receiving") : null),
+      h("div", { class: "sbp " + r + (r === "rcv" && was != null && p !== was ? " new" : ""), "data-fk": "p" + p }, h("span", { class: "nm" }, name(p)), r ? h("span", { class: "tag" }, r === "srv" ? "Serving" : "Receiving") : null),
       h("span", { class: "lr" }, c === "R" ? "Right" : "Left")); };
   /* each side faces the net: on the left half the right hand is the bottom, on the right half it is the top.
      Before play both halves blink as a dotted box to tap. After, the dotted box marks the side that serves. */
@@ -122,7 +134,7 @@ function sbDraw() {
     h("span", { class: "num" }, s[k]), h("span", { class: "cap" }, pairN(k)));
   const swapBtn = (k) => h("button", { class: "sbbtn stack", disabled: started, "aria-label": "Swap " + pairN(k) + " between the left and right court", onclick: () => sbSwapPair(k) }, ic("rotate"), "Swap players");
   let info;
-  if (!ready) info = [h("div", { class: "line" }, "Which side serves first?"), h("div", { class: "sub" }, "Tap the blinking box on that side. The player in the right court serves.")];
+  if (!ready) info = [h("div", { class: "line" }, "Who serves first?"), h("div", { class: "sub" }, "Tap the blinking box on that side. The player in the right court serves.")];
   else if (s.over) info = [h("div", { class: "line" }, pairN(s.over) + " win " + s[s.over] + " - " + s[otherSide(s.over)]),
     h("button", { class: "btn primary", onclick: sbRecord }, "Record result")];
   else {
@@ -142,5 +154,6 @@ function sbDraw() {
       h("button", { class: "sbbtn stack", "aria-label": "Swap the sides of the court", onclick: sbFlip }, ic("refresh"), "Swap sides"), swapBtn(rk)),
     h("div", { class: "sbinfo" }, info),
     h("div", { class: "sbscores" }, scoreBtn(lk), scoreBtn(rk)));
-  sbSlide(before);
+  sbSlide(before); sbRing(before, was, ready ? s.receiver : null);
+  SB.recv = ready ? s.receiver : null;
 }

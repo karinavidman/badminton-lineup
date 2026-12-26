@@ -29,6 +29,9 @@
 .sbp .tag { font-size: 11px; font-weight: 600; }
 .sbp.srv { background: #fff; color: #0b3d24; scale: 1.04; animation: sbsrv 280ms var(--ease); }
 .sbp.rcv { border-color: #fff; }
+.sbp.rcv.new { animation: sbrcv 200ms 260ms backwards; }   /* the outline appears once the gliding ring has arrived */
+.sbring { position: fixed; z-index: 4; border: 2px solid #fff; border-radius: 12px; transform-origin: top left; pointer-events: none; }
+@keyframes sbrcv { from { border-color: transparent; } }
 @keyframes sbsrv { from { scale: 1; } to { scale: 1.04; } }
 .svc .lr { position: absolute; bottom: 2px; left: 6px; z-index: 1; font-size: 10px; color: rgba(255,255,255,.6); pointer-events: none; }
 .sbhalf.right .svc .lr { left: calc(var(--svc) + 6px); }
@@ -59,4 +62,4 @@
 .sbscore:disabled { opacity: .55; }
 .sbscore .num { font-size: clamp(64px, 20vw, 96px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .sbscore .cap { max-width: 100%; font-size: 14px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .sbpick, .sbserve, .sbp.srv { animation: none; } .sbbtn, .sbscore, .sbpick { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sbpick, .sbserve, .sbp.srv, .sbp.rcv.new { animation: none; } .sbbtn, .sbscore, .sbpick { transition: none; } }
