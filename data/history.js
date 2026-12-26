@@ -16,10 +16,24 @@ function endSession() {
   if (st.history.length && st.settings.autoBackup !== false) backup(true);   // file saved automatically when a session ends (Settings can turn this off)
 }
 
-/* Throw the live session away: nothing is added to history, the leaderboard or the ratings. */
+/* Throw the live session away: nothing is added to history, the leaderboard or the ratings.
+   A session that was continued from the past goes back into history exactly as it was. */
 function scrapSession() {
+  const orig = st.session.orig;
+  if (orig) { st.history.push(orig); st.history.sort((a, b) => (a.ended || 0) - (b.ended || 0)); }
   GAMESPOS = null; PICK = 0; st.session = null; st.roster = []; st.tab = "players"; save(); render(); window.scrollTo(0, 0);
-  toast("Session scrapped. Nothing was saved");
+  toast(orig ? "Scrapped. The original session is back in your history" : "Session scrapped. Nothing was saved");
+}
+
+/* Open a past session again as the live one, so it carries on from its last game. It leaves
+   history while it runs (so nothing counts twice) and goes back when it ends. */
+function resumeSession(x) {
+  if (st.session) return;
+  st.history = st.history.filter((y) => y !== x);
+  st.roster = x.names.map((nm) => ({ name: nm, here: true }));
+  st.session = { events: JSON.parse(JSON.stringify(x.events)), undo: [], startedAt: x.id, orig: x };
+  PREV = false; PICK = 0; LSESS = null; GAMESPOS = null; st.tab = "court"; ENTER = true; save(); render(); window.scrollTo(0, 0);
+  toast("Continuing " + dayShort(x.date));
 }
 
 async function backup(auto) {

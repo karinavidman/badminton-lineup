@@ -1,5 +1,5 @@
 "use strict";
-// Job: Past sessions (shown in the Stats tab): the list, one session's game results, and deleting a session.
+// Job: Past sessions (shown in the Stats tab): the list, one session's game results, continuing or deleting a session.
 function sessionsCard() {
   const sess = st.history.map((x) => ({ id: x.id, date: x.date, g: x.events.filter((e) => e.t === "game").length, n: x.names.length }));
   if (st.session) sess.push({ id: "now", date: new Date(st.session.startedAt).toISOString(), g: games().length, n: rosterCount(), now: true });
@@ -30,6 +30,8 @@ function sessionPage() {
     h("div", { class: "card" }, h("h2", {}, dayLong(x.date) + (x.now ? " (today)" : "")),
       h("p", { class: "small muted", style: "margin-top:-4px" }, plural(gs.length, "game") + ", " + plural(decided, "winner") + " recorded"),
       gs.length ? log : h("p", { class: "muted" }, "No games were played in this session.")),
+    x.now ? null : st.session ? h("p", { class: "small muted" }, "To continue this session, end or scrap the one running now first.")
+      : h("button", { class: "btn primary", onclick: () => resumeSession(x) }, "Continue this session"),
     x.now ? null : h("button", { class: "btn danger block", onclick: () => deleteSession(x) }, "Delete this session"));
 }
 
